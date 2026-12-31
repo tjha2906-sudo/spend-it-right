@@ -1,0 +1,13 @@
+config.py
+creators.csv
+videos.csv
+*.csv.xls
+features.csv
+predictions.csv
+recommended_creators.csv
+.venv/
+__pycache__/
+.idea/
+*.pyc
+.pytest_cache/
+models/influencer_intel_eval.pkl

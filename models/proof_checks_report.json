@@ -1,0 +1,247 @@
+{
+  "split": {
+    "cutoff_date": "2026-10-21",
+    "train_fit_n": 9540,
+    "val_cal_n": 1684,
+    "test_n": 2806,
+    "total_n": 14030,
+    "leakage_disclosure": "`subscribers` was recorded on fetch date (2026-12-27), not when each video went live, so it is EXCLUDED from all LightGBM features. `views` are cumulative totals up to 2026-12-27 (all videos are >= 30 days old)."
+  },
+  "proof_check_1_time_split": {
+    "all_test": {
+      "n": 2806,
+      "rmsle": 1.2778,
+      "mae_log10": 0.3857,
+      "avg_factor_error": 2.43,
+      "mdape": 0.5983,
+      "spearman": 0.7816
+    },
+    "warm_creators_ge_3_prior": {
+      "n": 2782,
+      "rmsle": 1.275,
+      "mae_log10": 0.3849,
+      "avg_factor_error": 2.43,
+      "mdape": 0.5986,
+      "spearman": 0.7825
+    }
+  },
+  "proof_check_2_baselines": {
+    "all_test_lightgbm_vs_recent_avg": {
+      "lightgbm": {
+        "n": 2806,
+        "rmsle": 1.2778,
+        "mae_log10": 0.3857,
+        "avg_factor_error": 2.43,
+        "mdape": 0.5983,
+        "spearman": 0.7816
+      },
+      "recent_average": {
+        "n": 2806,
+        "rmsle": 1.3213,
+        "mae_log10": 0.4062,
+        "avg_factor_error": 2.55,
+        "mdape": 0.6473,
+        "spearman": 0.7562
+      }
+    },
+    "warm_creators_lightgbm_vs_recent_avg": {
+      "lightgbm": {
+        "n": 2782,
+        "rmsle": 1.275,
+        "mae_log10": 0.3849,
+        "avg_factor_error": 2.43,
+        "mdape": 0.5986,
+        "spearman": 0.7825
+      },
+      "recent_average": {
+        "n": 2782,
+        "rmsle": 1.3181,
+        "mae_log10": 0.4053,
+        "avg_factor_error": 2.54,
+        "mdape": 0.6469,
+        "spearman": 0.7571
+      }
+    },
+    "sample_40_posts_all_three": {
+      "status": "gemini (gemini-3.5-flash-lite) on 40 stratified test posts",
+      "n_posts": 40,
+      "lightgbm": {
+        "n": 40,
+        "rmsle": 1.273,
+        "mae_log10": 0.4398,
+        "avg_factor_error": 2.75,
+        "mdape": 0.7813,
+        "spearman": 0.7484
+      },
+      "recent_average": {
+        "n": 40,
+        "rmsle": 1.4687,
+        "mae_log10": 0.4875,
+        "avg_factor_error": 3.07,
+        "mdape": 0.8424,
+        "spearman": 0.6361
+      },
+      "gemini_llm": {
+        "n": 40,
+        "rmsle": 1.5395,
+        "mae_log10": 0.5225,
+        "avg_factor_error": 3.33,
+        "mdape": 0.9346,
+        "spearman": 0.6091
+      }
+    }
+  },
+  "proof_check_3_calibration_80pct": {
+    "target_coverage": 0.8,
+    "cqr_cal_delta_log": 0.1865,
+    "overall": {
+      "n": 2806,
+      "raw_coverage": 0.7434,
+      "calibrated_coverage": 0.8111,
+      "median_width_ratio_p90_div_p10": 16.61
+    },
+    "shorts": {
+      "n": 2563,
+      "raw_coverage": 0.7456,
+      "calibrated_coverage": 0.8131,
+      "median_width_ratio_p90_div_p10": 16.76
+    },
+    "long_form": {
+      "n": 243,
+      "raw_coverage": 0.7202,
+      "calibrated_coverage": 0.7901,
+      "median_width_ratio_p90_div_p10": 14.27
+    }
+  },
+  "proof_check_4_plan_vs_most_followed": {
+    "budget_inr": 1000000,
+    "price_label": "SIMULATED price: \u20b90.10 per subscriber per post, minimum \u20b95,000",
+    "common_creators": 147,
+    "our_plan": {
+      "creators": 18,
+      "posts": 36,
+      "spent_inr": 997000,
+      "realized_views_median_basis": 8486598,
+      "realized_views_mean_basis": 28429308,
+      "realized_median_views_per_1000_inr": 8512.1,
+      "realized_mean_views_per_1000_inr": 28514.9
+    },
+    "most_followed_baseline": {
+      "creators": 7,
+      "posts": 7,
+      "spent_inr": 1000000,
+      "realized_views_median_basis": 1484042,
+      "realized_views_mean_basis": 14286211,
+      "realized_median_views_per_1000_inr": 1484.0,
+      "realized_mean_views_per_1000_inr": 14286.2
+    },
+    "views_per_1000_inr_lift_median_pct": 473.6,
+    "views_per_1000_inr_lift_mean_pct": 99.6
+  },
+  "honest_failures": {
+    "top_5_under_predictions": [
+      {
+        "creator_id": "C151",
+        "format": "Short",
+        "prior_posts": 96,
+        "pred_low": 4716,
+        "pred_likely": 12575,
+        "pred_high": 67801,
+        "actual_views": 55011611,
+        "likely_reason": "viral spike"
+      },
+      {
+        "creator_id": "C114",
+        "format": "Short",
+        "prior_posts": 59,
+        "pred_low": 1511,
+        "pred_likely": 3493,
+        "pred_high": 14843,
+        "actual_views": 7948265,
+        "likely_reason": "viral spike"
+      },
+      {
+        "creator_id": "C067",
+        "format": "Short",
+        "prior_posts": 86,
+        "pred_low": 5055,
+        "pred_likely": 11331,
+        "pred_high": 83005,
+        "actual_views": 22034242,
+        "likely_reason": "viral spike"
+      },
+      {
+        "creator_id": "C067",
+        "format": "Short",
+        "prior_posts": 85,
+        "pred_low": 5725,
+        "pred_likely": 10251,
+        "pred_high": 61800,
+        "actual_views": 13657371,
+        "likely_reason": "viral spike"
+      },
+      {
+        "creator_id": "C012",
+        "format": "Short",
+        "prior_posts": 33,
+        "pred_low": 7000,
+        "pred_likely": 15823,
+        "pred_high": 69441,
+        "actual_views": 9113035,
+        "likely_reason": "viral spike"
+      }
+    ],
+    "top_5_over_predictions": [
+      {
+        "creator_id": "C029",
+        "format": "Short",
+        "prior_posts": 1,
+        "pred_low": 2079,
+        "pred_likely": 15061,
+        "pred_high": 75397,
+        "actual_views": 137,
+        "likely_reason": "cold-start / few prior posts"
+      },
+      {
+        "creator_id": "C141",
+        "format": "Short",
+        "prior_posts": 79,
+        "pred_low": 25035,
+        "pred_likely": 105407,
+        "pred_high": 744077,
+        "actual_views": 1165,
+        "likely_reason": "sharp drop vs recent history"
+      },
+      {
+        "creator_id": "C135",
+        "format": "Short",
+        "prior_posts": 3,
+        "pred_low": 4108,
+        "pred_likely": 30521,
+        "pred_high": 136072,
+        "actual_views": 1025,
+        "likely_reason": "cold-start / few prior posts"
+      },
+      {
+        "creator_id": "C022",
+        "format": "Long-form",
+        "prior_posts": 5,
+        "pred_low": 1245,
+        "pred_likely": 11098,
+        "pred_high": 41269,
+        "actual_views": 378,
+        "likely_reason": "sharp drop vs recent history"
+      },
+      {
+        "creator_id": "C094",
+        "format": "Short",
+        "prior_posts": 83,
+        "pred_low": 243,
+        "pred_likely": 2847,
+        "pred_high": 16340,
+        "actual_views": 107,
+        "likely_reason": "sharp drop vs recent history"
+      }
+    ]
+  }
+}
