@@ -7,14 +7,31 @@ import hashlib
 import html
 import json
 import os
+import sys
 from pathlib import Path
 
 import pandas as pd
 import requests
 import streamlit as st
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+
+def _sync_streamlit_secrets() -> None:
+    try:
+        for k in ("GEMINI_API_KEY", "GEMINI_MODEL", "API_URL", "EMBEDDED_BACKEND"):
+            if k in st.secrets and not os.getenv(k):
+                os.environ[k] = str(st.secrets[k])
+    except Exception:
+        pass
+
+
+_sync_streamlit_secrets()
+
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
-REPORT_PATH = Path(__file__).resolve().parent.parent / "models" / "proof_checks_report.json"
+REPORT_PATH = ROOT_DIR / "models" / "proof_checks_report.json"
 
 st.set_page_config(
     page_title="Spend It Right — Campaign Co-Pilot",
@@ -496,8 +513,26 @@ def _esc(val: object) -> str:
     return html.escape("" if val is None else str(val))
 
 
+def _use_embedded_backend() -> bool:
+    flag = os.getenv("EMBEDDED_BACKEND", "").strip().lower()
+    if flag in ("1", "true", "yes"):
+        return True
+    if flag in ("0", "false", "no"):
+        return False
+    return bool(os.getenv("STREAMLIT_SHARING_MODE") or Path("/mount/src").exists())
+
+
+def _embedded_client():
+    from fastapi.testclient import TestClient
+    import main as backend_main
+
+    return TestClient(backend_main.app)
+
+
 def backend_alive() -> bool:
     try:
+        if _use_embedded_backend():
+            return _embedded_client().get("/health").status_code == 200
         r = requests.get(f"{API_URL}/health", timeout=2)
         return r.status_code == 200
     except Exception:
@@ -509,7 +544,10 @@ def post_plan(goal_text: str, budget_inr: int | None = None) -> dict | None:
     if budget_inr is not None:
         payload["budget_inr"] = int(budget_inr)
     try:
-        r = requests.post(f"{API_URL}/plan", json=payload, timeout=90)
+        if _use_embedded_backend():
+            r = _embedded_client().post("/plan", json=payload)
+        else:
+            r = requests.post(f"{API_URL}/plan", json=payload, timeout=90)
         r.raise_for_status()
         return r.json()
     except Exception as e:
@@ -519,7 +557,10 @@ def post_plan(goal_text: str, budget_inr: int | None = None) -> dict | None:
 
 def post_chat(session_id: str, message: str) -> dict | None:
     try:
-        r = requests.post(f"{API_URL}/chat", json={"session_id": session_id, "message": message}, timeout=90)
+        if _use_embedded_backend():
+            r = _embedded_client().post("/chat", json={"session_id": session_id, "message": message})
+        else:
+            r = requests.post(f"{API_URL}/chat", json={"session_id": session_id, "message": message}, timeout=90)
         r.raise_for_status()
         return r.json()
     except Exception as e:
@@ -529,7 +570,10 @@ def post_chat(session_id: str, message: str) -> dict | None:
 
 def get_creator_card(session_id: str, creator_id: str) -> dict | None:
     try:
-        r = requests.get(f"{API_URL}/creator/{session_id}/{creator_id}", timeout=15)
+        if _use_embedded_backend():
+            r = _embedded_client().get(f"/creator/{session_id}/{creator_id}")
+        else:
+            r = requests.get(f"{API_URL}/creator/{session_id}/{creator_id}", timeout=15)
         r.raise_for_status()
         return r.json()
     except Exception:
@@ -538,11 +582,11 @@ def get_creator_card(session_id: str, creator_id: str) -> dict | None:
 
 def post_transcribe(audio_bytes: bytes, filename: str = "voice.wav", mime_type: str = "audio/wav") -> str | None:
     try:
-        r = requests.post(
-            f"{API_URL}/transcribe",
-            files={"file": (filename, audio_bytes, mime_type)},
-            timeout=45,
-        )
+        files = {"file": (filename, audio_bytes, mime_type)}
+        if _use_embedded_backend():
+            r = _embedded_client().post("/transcribe", files=files)
+        else:
+            r = requests.post(f"{API_URL}/transcribe", files=files, timeout=45)
         r.raise_for_status()
         return (r.json() or {}).get("text")
     except Exception as e:
@@ -552,11 +596,11 @@ def post_transcribe(audio_bytes: bytes, filename: str = "voice.wav", mime_type: 
 
 def post_import_brief(file_bytes: bytes, filename: str) -> str | None:
     try:
-        r = requests.post(
-            f"{API_URL}/import-brief",
-            files={"file": (filename, file_bytes, "application/octet-stream")},
-            timeout=45,
-        )
+        files = {"file": (filename, file_bytes, "application/octet-stream")}
+        if _use_embedded_backend():
+            r = _embedded_client().post("/import-brief", files=files)
+        else:
+            r = requests.post(f"{API_URL}/import-brief", files=files, timeout=45)
         r.raise_for_status()
         return (r.json() or {}).get("text")
     except Exception as e:
@@ -734,7 +778,7 @@ def _render_tour_body(step_idx: int) -> None:
     )
 
 
-@st.dialog("How to Use Spend It Right", width="large", icon=":material/explore:")
+@st.dialog("How to Use Spend It Right", width="large")
 def _show_tour_dialog() -> None:
     step_idx = max(0, min(len(TOUR_STEPS) - 1, int(st.session_state.tour_step)))
     s_cols = st.columns(len(TOUR_STEPS), gap="small")

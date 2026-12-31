@@ -132,6 +132,21 @@ class TestStreamlitUIStates:
         assert not at.exception
         assert not any(b.label == "Got it" for b in at.button)
 
+    def test_ui_embedded_backend_mode_works_without_http_server(self, monkeypatch):
+        from streamlit.testing.v1 import AppTest
+
+        monkeypatch.setenv("EMBEDDED_BACKEND", "1")
+        monkeypatch.setattr(
+            requests,
+            "get",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("Should not call external HTTP in embedded mode")),
+        )
+        at = AppTest.from_file(str(UI_PATH))
+        at.run(timeout=20)
+        assert not at.exception
+        warnings = [w.value for w in at.warning]
+        assert not any("not reachable" in w.lower() for w in warnings)
+
 
 class TestProofChecksReportIntegrity:
     def test_split_sums_and_metrics_beating_baselines(self):
