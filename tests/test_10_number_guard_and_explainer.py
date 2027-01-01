@@ -108,3 +108,5 @@ class TestRupeesAndPlanTemplate:
         txt = explainer.plan_template(plan)
         assert "₹10,000" in txt
         assert "0 creators" in txt
+        assert "Biggest bets: ." not in txt
+        assert "₹17,000" in txt

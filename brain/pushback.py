@@ -112,8 +112,21 @@ def _classify(msg: str) -> PushIntent:
     return it
 
 
+_CHAT_GREETINGS = frozenset({"hi", "hii", "hello", "hey", "namaste", "thanks", "thank you", "thx", "ok", "okay", "bye"})
+
+
 def handle(sid: str, msg: str) -> dict:
     s = planner.SESSIONS[sid]
+    cleaned = re.sub(r"[^a-z\s]", "", (msg or "").lower()).strip()
+    if not (msg or "").strip() or cleaned in _CHAT_GREETINGS:
+        return {
+            "intent": "question",
+            "answer": (
+                "Ask me anything about this plan — for example: 'Why not the most followed?', "
+                "'Cut budget to ₹6 lakh', 'Drop C035', 'Only micro creators', or 'Approve'."
+            ),
+            "needs_input": True,
+        }
     it = _classify(msg)
     old = s.plan
     s.history.append({"manager": msg, "intent": it.intent})

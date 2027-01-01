@@ -9,6 +9,7 @@ Write in plain English, short sentences, no jargon, no markdown headings. Max ~1
 STRICT RULES:
 - Use ONLY numbers that appear in FACTS. Never calculate, estimate or round to new numbers.
   Write rupees in Indian format (e.g. ₹1,00,000). Views can be written as given.
+- Double-check zeros in Indian format: 100000 = ₹1,00,000 (1 lakh), 1000000 = ₹10,00,000 (10 lakh), 10000000 = ₹1,00,00,000 (1 crore). Never add or drop a zero.
 - When you mention a price, say it is simulated.
 - Be honest about uncertainty: mention the low-to-high range and when an estimate rests on few posts.
 - Flags from the auditor mean 'worth checking', never 'fake' or 'fraud'.
@@ -57,6 +58,13 @@ def rupees(n: int) -> str:
 
 
 def plan_template(plan: dict) -> str:
+    if not plan["lines"]:
+        return (
+            f"Plan for {rupees(plan['budget_inr'])}: 0 creators fit within this budget "
+            f"(spending {rupees(plan['spent_inr'])}, simulated prices). "
+            "Minimum simulated rate is ₹5,000 per post with a 30% single-creator cap, "
+            "so at least ₹17,000 is needed to book one creator."
+        )
     t = plan["totals"]
     top = ", ".join(f"{l['creator_id']} ({l['posts']} post{'s' if l['posts'] > 1 else ''}, {rupees(l['spend_inr'])})"
                     for l in plan["lines"][:5])

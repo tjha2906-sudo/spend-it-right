@@ -19,6 +19,10 @@ Rules:
   Indian beauty topics (skincare, makeup, haircare). NEVER invent a specific product such as 'matte lipstick' or 'sunscreen'.
 - If the message does NOT mention a specific audience, set audience to 'general beauty audience'. NEVER invent
   an audience such as 'college students'.
+- Set is_valid_campaign = false if the input is just a greeting, small talk, random gibberish, or a general
+  non-campaign question.
+- Set is_beauty_domain = false if the product is clearly outside beauty / personal care / grooming / fragrance /
+  hygiene (e.g., cars, laptops, crypto, real estate, restaurants, pet supplies).
 - NEVER invent numbers. Leave budget_inr null; code fills it.
 """
 
@@ -131,6 +135,114 @@ def _has_specific_product_or_topic(text: str) -> bool:
     words = re.findall(r"[a-z]+", t)
     remaining = [w for w in words if w not in _GENERIC_WORDS]
     return bool(remaining)
+
+
+_BEAUTY_KEYWORDS = frozenset({
+    "beauty", "skin", "skincare", "sunscreen", "spf", "tan", "detan", "acne", "pimple", "glow",
+    "serum", "moisturi", "cream", "lotion", "cleanser", "face", "wash", "toner", "mask", "scrub",
+    "exfoliat", "lip", "lipstick", "balm", "tint", "gloss", "makeup", "foundation", "concealer",
+    "kajal", "eyeliner", "mascara", "blush", "primer", "compact", "highlighter", "bronzer",
+    "contour", "eyeshadow", "hair", "shampoo", "conditioner", "hairfall", "dandruff", "scalp",
+    "keratin", "bridal", "bride", "dulhan", "shaadi", "mehendi", "mehndi", "grwm", "haul",
+    "grooming", "beard", "perfume", "fragrance", "deo", "deodorant", "attar", "mist", "soap",
+    "body", "bath", "hygiene", "nail", "polish", "wax", "razor", "trimmer", "derma", "cosmetic",
+    "personal", "ayurved", "ubtan", "multani", "aloe", "niacinamide", "retinol", "salicylic",
+    "hyaluronic", "vitamin", "collagen", "biotin", "charcoal", "pigment", "dark", "eye", "hand",
+    "foot", "salon", "spa", "oil", "gel", "powder", "pack", "peel", "routine", "oily", "dry",
+    "sensitive", "combo", "matte", "dewy", "waterproof", "mineral",
+})
+
+_CHITCHAT_WORDS = frozenset({
+    "hi", "hii", "hiii", "hello", "helloo", "hey", "heyy", "hola", "namaste", "yo", "sup",
+    "greetings", "good", "morning", "afternoon", "evening", "night", "how", "are", "you",
+    "whats", "what", "up", "who", "can", "do", "help", "thanks", "thank", "thx", "ty",
+    "ok", "okay", "k", "kk", "cool", "nice", "great", "fine", "bye", "goodbye", "see", "ya",
+    "test", "testing", "check", "checking", "ping", "bro", "dude", "sir", "maam", "madam",
+    "buddy", "friend", "there", "here", "please", "pls", "plz", "lol", "haha", "hmm",
+    "uh", "um", "uhm", "nothing", "none", "nope", "yes", "yeah", "yep", "no", "nah",
+    "start", "demo",
+})
+
+_OFF_DOMAIN_WORDS = frozenset({
+    "tractor", "tractors", "car", "cars", "bike", "bikes", "scooter", "motorcycle", "truck",
+    "automobile", "tyre", "tire", "laptop", "laptops", "smartphone", "smartphones", "iphone",
+    "macbook", "gpu", "cpu", "headphones", "earbuds", "smartwatch", "television", "refrigerator",
+    "fridge", "appliance", "software", "saas", "erp", "crm", "antivirus", "vpn", "blockchain",
+    "crypto", "cryptocurrency", "bitcoin", "ethereum", "nft", "forex", "stock", "stocks",
+    "loan", "loans", "insurance", "betting", "casino", "rummy", "apartment", "apartments",
+    "villa", "property", "cement", "steel", "furniture", "mattress", "sofa", "pizza", "burger",
+    "biryani", "restaurant", "cafe", "hotel", "flight", "airline", "coaching", "tuition",
+    "edtech", "shoes", "sneakers", "jeans", "tshirt", "saree", "kurta", "treadmill", "collar",
+    "collars", "pet", "dog", "cat", "coding", "python", "javascript", "homework", "essay",
+    "joke", "poem", "weather", "news", "cricket", "football",
+})
+
+_KEYBOARD_MASH = frozenset({
+    "asdf", "asdfg", "asdfgh", "asdfghjkl", "qwerty", "qwert", "zxcv", "zxcvb", "zxcvbn",
+    "hjkl", "jkl", "foobar", "foo", "bar", "baz", "xyz", "abc", "abcd", "lorem", "ipsum",
+    "blah", "blabla",
+})
+
+_MSG_CHITCHAT = (
+    "Hi! Tell me your campaign goal to get started — for example: "
+    "'We are launching a sunscreen for college students with ₹10 lakh.'"
+)
+_MSG_GIBBERISH = (
+    "I couldn't recognize a campaign brief in that message. Try describing a beauty or personal-care "
+    "product, audience, and budget (e.g., 'sunscreen for college students, ₹10 lakh')."
+)
+_MSG_BUDGET_ONLY = (
+    "Got the budget! Please also tell me what beauty product or audience you want to promote "
+    "(e.g., 'sunscreen for college students with ₹10 lakh')."
+)
+_MSG_OUT_OF_DOMAIN = (
+    "Spend It Right is built specifically for Indian beauty & personal-care creator campaigns "
+    "(skincare, makeup, haircare, fragrance, grooming). Try a beauty/personal-care product like "
+    "sunscreen, lip tint, serum, or shampoo!"
+)
+
+
+def classify_goal_input(text: str) -> tuple[str, str]:
+    """Deterministically reject greetings, gibberish, bare budgets, and clearly off-domain goals.
+
+    Returns (status, guidance_message) where status is one of:
+    'ok', 'chitchat', 'gibberish', 'budget_only', 'out_of_domain'.
+    """
+    raw = (text or "").strip()
+    low = raw.lower()
+    for hindi, english in _HINDI_UNITS:
+        low = hindi.sub(" " + english + " ", low)
+
+    has_budget = extract_budget(raw) is not None
+    has_tier = _infer_creator_type(raw) is not None
+    words = re.findall(r"[a-z]+", low)
+    has_devanagari = bool(re.search(r"[\u0900-\u097f]", raw))
+    has_beauty = any(
+        w in _BEAUTY_KEYWORDS or any(w.startswith(k) for k in _BEAUTY_KEYWORDS if len(k) >= 5)
+        for w in words
+    )
+
+    if not words and not has_devanagari:
+        return ("budget_only", _MSG_BUDGET_ONLY) if has_budget else ("gibberish", _MSG_GIBBERISH)
+
+    if not has_budget and not has_tier and not has_beauty:
+        if words and (all(w in _CHITCHAT_WORDS for w in words) or len("".join(words)) < 2):
+            return ("chitchat", _MSG_CHITCHAT)
+        if words and all(
+            w in _KEYBOARD_MASH
+            or re.fullmatch(r"(.)\1{2,}", w)
+            or (len(w) >= 4 and not re.search(r"[aeiouy]", w))
+            for w in words
+        ):
+            return ("gibberish", _MSG_GIBBERISH)
+
+    if not has_beauty and not has_tier and not _has_specific_product_or_topic(raw):
+        return ("budget_only", _MSG_BUDGET_ONLY) if has_budget else ("chitchat", _MSG_CHITCHAT)
+
+    if not has_beauty and any(w in _OFF_DOMAIN_WORDS for w in words):
+        return ("out_of_domain", _MSG_OUT_OF_DOMAIN)
+
+    return ("ok", "")
 
 
 def _fallback(text: str) -> GoalSpec:

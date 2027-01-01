@@ -182,3 +182,59 @@ class TestMissingProductDefaultsToGeneralBeauty:
         assert [t.name for t in spec.topics] == ["spf protection"]
         assert spec.avoid == ["bleach"]
         assert spec.budget_inr == expected_budget
+
+
+class TestInputAndDomainGuardrails:
+    @pytest.mark.parametrize("text", [
+        "hello",
+        "hi there",
+        "how are you?",
+        "test",
+        "thanks",
+        "namaste bro",
+    ])
+    def test_chitchat_inputs_rejected(self, text):
+        status, msg = goal_parser.classify_goal_input(text)
+        assert status == "chitchat"
+        assert len(msg) > 0
+
+    @pytest.mark.parametrize("text", [
+        "asdfghjkl",
+        "???",
+        "qwerty",
+        "zzzzzz",
+    ])
+    def test_gibberish_inputs_rejected(self, text):
+        status, msg = goal_parser.classify_goal_input(text)
+        assert status == "gibberish"
+        assert len(msg) > 0
+
+    @pytest.mark.parametrize("text", [
+        "₹10 lakh",
+        "budget 5 lakh",
+    ])
+    def test_budget_only_inputs_rejected(self, text):
+        status, msg = goal_parser.classify_goal_input(text)
+        assert status == "budget_only"
+        assert len(msg) > 0
+
+    @pytest.mark.parametrize("text", [
+        "Launch an electric tractor",
+        "Promote a crypto app with ₹10 lakh",
+        "Sell gaming laptops for ₹5 lakh",
+    ])
+    def test_off_domain_inputs_rejected(self, text):
+        status, msg = goal_parser.classify_goal_input(text)
+        assert status == "out_of_domain"
+        assert "beauty" in msg.lower()
+
+    @pytest.mark.parametrize("text", [
+        "coffee face scrub ₹5 lakh",
+        "tea tree acne serum ₹6 lakh",
+        "only micro creators",
+        "Launch a lip balm for college students",
+        "Launch sunscreen with ₹10 lakh",
+    ])
+    def test_valid_beauty_and_tier_inputs_allowed(self, text):
+        status, _ = goal_parser.classify_goal_input(text)
+        assert status == "ok"

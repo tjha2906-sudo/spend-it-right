@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from brain import explainer, inputs, planner, pushback
-from brain.goal_parser import parse_goal
+from brain.goal_parser import classify_goal_input, parse_goal
 
 app = FastAPI(title="Spend It Right - Brain & Planner")
 # The Streamlit UI calls this API server-side, so browsers need no cross-origin access by default.
@@ -35,10 +35,32 @@ def health():
 def plan(req: PlanRequest):
     if not req.goal_text or not req.goal_text.strip():
         raise HTTPException(422, "goal_text must not be empty.")
+    status, guidance = classify_goal_input(req.goal_text)
+    if status != "ok":
+        missing = "domain" if status == "out_of_domain" else "goal"
+        return {"needs_input": True, "missing": missing, "question": guidance, "goal": None}
     goal, used_llm = parse_goal(req.goal_text)
+    if not goal.is_valid_campaign:
+        return {
+            "needs_input": True,
+            "missing": "goal",
+            "question": "Tell me your campaign goal to get started — for example: 'We are launching a sunscreen for college students with ₹10 lakh.'",
+            "goal": None,
+        }
+    if not goal.is_beauty_domain:
+        return {
+            "needs_input": True,
+            "missing": "domain",
+            "question": (
+                "Spend It Right is built specifically for Indian beauty & personal-care creator campaigns "
+                "(skincare, makeup, haircare, fragrance, grooming). Try a beauty/personal-care product like "
+                "sunscreen, lip tint, serum, or shampoo!"
+            ),
+            "goal": None,
+        }
     budget = req.budget_inr if req.budget_inr is not None else goal.budget_inr
     if budget is None:
-        return {"needs_input": True, "question": "What budget should I plan with?", "goal": goal.model_dump()}
+        return {"needs_input": True, "missing": "budget", "question": "What budget should I plan with?", "goal": goal.model_dump()}
     if budget <= 0:
         raise HTTPException(422, "budget_inr must be greater than 0.")
     goal.budget_inr = budget

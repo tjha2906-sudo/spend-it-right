@@ -631,6 +631,8 @@ for key, default in [
     ("tour_step", 0),
     ("tour_shown", False),
     ("pending_demo_prompt", None),
+    ("goal_guidance", ""),
+    ("goal_guidance_kind", "info"),
 ]:
     if key not in st.session_state:
         st.session_state[key] = default
@@ -638,9 +640,17 @@ for key, default in [
 
 def apply_plan_response(resp: dict, user_goal: str) -> None:
     if resp.get("needs_input"):
+        if resp.get("missing") in ("goal", "domain"):
+            st.session_state.needs_budget_goal = None
+            st.session_state.goal_guidance = resp.get("question", "Please describe a beauty campaign goal and budget.")
+            st.session_state.goal_guidance_kind = "warning" if resp.get("missing") == "domain" else "info"
+            st.session_state.plan = None
+            return
+        st.session_state.goal_guidance = ""
         st.session_state.needs_budget_goal = user_goal
         st.session_state.plan = None
         return
+    st.session_state.goal_guidance = ""
     st.session_state.needs_budget_goal = None
     st.session_state.session_id = resp["session_id"]
     st.session_state.plan = resp["plan"]
@@ -703,6 +713,7 @@ def _run_preset(prompt_text: str) -> None:
     st.session_state.goal_input = prompt_text
     st.session_state.pending_goal_text = prompt_text
     st.session_state.imported_source_note = ""
+    st.session_state.goal_guidance = ""
     with st.spinner("Loading..."):
         res = post_plan(prompt_text)
     if res:
@@ -963,11 +974,18 @@ with tab_copilot:
     if run_btn and goal_text.strip():
         st.session_state.goal_input = goal_text.strip()
         st.session_state.imported_source_note = ""
+        st.session_state.goal_guidance = ""
         with st.spinner("Loading..."):
             res = post_plan(goal_text.strip())
         if res:
             apply_plan_response(res, goal_text.strip())
         st.rerun()
+
+    if st.session_state.goal_guidance:
+        if st.session_state.goal_guidance_kind == "warning":
+            st.warning(st.session_state.goal_guidance)
+        else:
+            st.info(st.session_state.goal_guidance)
 
     # Inline single follow-up question when budget is missing
     if st.session_state.needs_budget_goal:

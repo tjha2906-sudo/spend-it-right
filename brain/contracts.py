@@ -19,6 +19,16 @@ class GoalSpec(BaseModel):
         description="micro (<100k subscribers), mid (100k-1M), macro (>1M) or any")
     avoid: list[str] = Field(description="Lowercase title words for content the brand should avoid")
     budget_inr: Optional[int] = Field(default=None, description="Leave null. Filled by code.")
+    is_valid_campaign: bool = Field(
+        default=True,
+        description="False if the message is just a greeting, chitchat, random gibberish, or not a campaign request.",
+    )
+    is_beauty_domain: bool = Field(
+        default=True,
+        description="True for beauty, skincare, makeup, haircare, fragrance, grooming, or personal-care campaigns "
+                    "(or unspecified general beauty with tier). False for unrelated domains like electronics, "
+                    "vehicles, crypto, food, real estate, or pets.",
+    )
 
 
 class PushIntent(BaseModel):

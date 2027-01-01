@@ -267,3 +267,56 @@ class TestVoiceAndBriefImportEndpoints:
 
         monkeypatch.setattr(llm, "media_text_call", _boom)
         assert client.post("/transcribe", files={"file": ("voice.wav", b"RIFF0000WAVEfmt ", "audio/wav")}).status_code == 503
+
+
+class TestAdversarialGoalAndChatGuardrails:
+    @pytest.mark.parametrize("text,expected_missing", [
+        ("hello", "goal"),
+        ("hi there", "goal"),
+        ("how are you?", "goal"),
+        ("test", "goal"),
+        ("thanks", "goal"),
+        ("asdfghjkl", "goal"),
+        ("???", "goal"),
+        ("qwerty", "goal"),
+        ("₹10 lakh", "goal"),
+        ("budget 5 lakh", "goal"),
+        ("Launch an electric tractor", "domain"),
+        ("Promote a crypto app with ₹10 lakh", "domain"),
+        ("Sell gaming laptops for ₹5 lakh", "domain"),
+    ])
+    def test_plan_rejects_non_brief_and_off_domain_without_creating_session(self, client, text, expected_missing):
+        r = client.post("/plan", json={"goal_text": text})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["needs_input"] is True
+        assert body["missing"] == expected_missing
+        assert body["goal"] is None
+        assert planner.SESSIONS == {}
+
+    def test_plan_respects_llm_invalid_and_off_domain_flags(self, client, monkeypatch, sample_goal_spec):
+        invalid_spec = sample_goal_spec.model_copy(deep=True, update={"is_valid_campaign": False})
+        monkeypatch.setattr(llm, "json_call", lambda *a, **k: invalid_spec)
+        r_inv = client.post("/plan", json={"goal_text": "tell me something funny about skincare"})
+        assert r_inv.status_code == 200
+        assert r_inv.json()["needs_input"] is True
+        assert r_inv.json()["missing"] == "goal"
+        assert planner.SESSIONS == {}
+
+        off_spec = sample_goal_spec.model_copy(deep=True, update={"is_valid_campaign": True, "is_beauty_domain": False})
+        monkeypatch.setattr(llm, "json_call", lambda *a, **k: off_spec)
+        r_off = client.post("/plan", json={"goal_text": "promote my new SaaS widget for ₹5 lakh"})
+        assert r_off.status_code == 200
+        assert r_off.json()["needs_input"] is True
+        assert r_off.json()["missing"] == "domain"
+        assert planner.SESSIONS == {}
+
+    @pytest.mark.parametrize("msg", ["", "   ", "hello", "hi", "thanks", "ok"])
+    def test_chat_greetings_and_empty_return_helpful_prompt(self, client, mock_gemini_fact_grounded, msg):
+        r_plan = client.post("/plan", json={"goal_text": "Launch sunscreen with ₹10 lakh"})
+        sid = r_plan.json()["session_id"]
+        r = client.post("/chat", json={"session_id": sid, "message": msg})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["needs_input"] is True
+        assert "Ask me anything" in body["answer"]
