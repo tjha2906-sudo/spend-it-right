@@ -147,6 +147,44 @@ class TestStreamlitUIStates:
         warnings = [w.value for w in at.warning]
         assert not any("not reachable" in w.lower() for w in warnings)
 
+    def test_ui_voice_transcription_populates_text_bars(self, monkeypatch):
+        from streamlit.testing.v1 import AppTest
+
+        resp_ok = MagicMock(status_code=200)
+        monkeypatch.setattr(requests, "get", lambda *a, **k: resp_ok)
+
+        at = AppTest.from_file(str(UI_PATH))
+        at.session_state["session_id"] = "voice_sess"
+        at.session_state["plan"] = {
+            "budget_inr": 100_000,
+            "spent_inr": 0,
+            "left_inr": 100_000,
+            "lines": [],
+            "totals": {
+                "creators": 0,
+                "posts": 0,
+                "expected_views_low": 0,
+                "expected_views_likely": 0,
+                "expected_views_high": 0,
+                "inr_per_1000_views_likely": 0.0,
+            },
+            "trends": [],
+            "conflicts": [],
+            "given_up": [],
+            "biggest_creator_not_picked": [],
+            "risks": [],
+            "labels": {"prices": "sim", "predictions": "lgbm", "data": "yt"},
+            "approved": False,
+        }
+        at.session_state["pending_goal_text"] = "Launch sunscreen with ₹10 lakh"
+        at.session_state["pending_pushback_text"] = "Cut budget to ₹6 lakh"
+        at.run(timeout=15)
+        assert not at.exception
+        assert at.session_state["goal_text_input"] == "Launch sunscreen with ₹10 lakh"
+        assert at.session_state["pushback_input"] == "Cut budget to ₹6 lakh"
+        assert at.session_state["pending_goal_text"] is None
+        assert at.session_state["pending_pushback_text"] is None
+
 
 class TestProofChecksReportIntegrity:
     def test_split_sums_and_metrics_beating_baselines(self):

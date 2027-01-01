@@ -619,6 +619,11 @@ for key, default in [
     ("chat_log", []),
     ("last_diff", None),
     ("goal_input", ""),
+    ("goal_text_input", ""),
+    ("pending_goal_text", None),
+    ("pushback_input", ""),
+    ("pending_pushback_text", None),
+    ("voice_chat_note", ""),
     ("last_goal_audio_hash", None),
     ("last_brief_file_hash", None),
     ("last_chat_audio_hash", None),
@@ -696,6 +701,7 @@ def _style_altair(chart):
 
 def _run_preset(prompt_text: str) -> None:
     st.session_state.goal_input = prompt_text
+    st.session_state.pending_goal_text = prompt_text
     st.session_state.imported_source_note = ""
     with st.spinner("Loading..."):
         res = post_plan(prompt_text)
@@ -872,12 +878,16 @@ with tab_copilot:
         _run_preset(demo_prompt)
     with st.container(border=True):
         st.markdown("<div class='section-kicker'>Step 1 · Campaign Brief</div>", unsafe_allow_html=True)
+        if st.session_state.pending_goal_text is not None:
+            st.session_state.goal_text_input = st.session_state.pending_goal_text
+            st.session_state.goal_input = st.session_state.pending_goal_text
+            st.session_state.pending_goal_text = None
         col_in, col_mic, col_file, col_btn = st.columns([5.2, 0.6, 0.6, 1.25], gap="small", vertical_alignment="center")
         with col_in:
             goal_text = st.text_input(
                 "Campaign goal",
-                value=st.session_state.goal_input,
                 placeholder="Example: We are launching a sunscreen for college students and we have ₹10 lakh.",
+                key="goal_text_input",
                 label_visibility="collapsed",
             )
         with col_mic:
@@ -924,12 +934,9 @@ with tab_copilot:
                         getattr(goal_audio, "type", "audio/wav") or "audio/wav",
                     )
                 if text:
-                    st.session_state.goal_input = " ".join(text.split())
-                    st.session_state.imported_source_note = "Transcribed from voice"
-                    with st.spinner("Loading..."):
-                        res = post_plan(text)
-                    if res:
-                        apply_plan_response(res, text)
+                    cleaned = " ".join(text.split())
+                    st.session_state.pending_goal_text = cleaned
+                    st.session_state.imported_source_note = "Transcribed from voice — review or edit above, then click Build plan."
                     st.rerun()
 
         if brief_file is not None:
@@ -940,7 +947,9 @@ with tab_copilot:
                 with st.spinner("Loading..."):
                     text = post_import_brief(raw_file, brief_file.name)
                 if text:
-                    st.session_state.goal_input = " ".join(text.split())[:500]
+                    preview = " ".join(text.split())[:500]
+                    st.session_state.goal_input = preview
+                    st.session_state.pending_goal_text = preview
                     st.session_state.imported_source_note = f"Imported from {brief_file.name} ({len(text):,} chars)"
                     with st.spinner("Loading..."):
                         res = post_plan(text)
@@ -1461,6 +1470,10 @@ with tab_copilot:
                     send_pushback("Approve the plan")
                     st.rerun()
 
+                if st.session_state.pending_pushback_text is not None:
+                    st.session_state.pushback_input = st.session_state.pending_pushback_text
+                    st.session_state.pending_pushback_text = None
+
                 chat_in, chat_mic, chat_send = st.columns([3.45, 0.72, 1.15], gap="small", vertical_alignment="center")
                 with chat_in:
                     user_msg = st.text_input(
@@ -1479,6 +1492,8 @@ with tab_copilot:
 
                 if send_btn and user_msg.strip():
                     send_pushback(user_msg.strip())
+                    st.session_state.pending_pushback_text = ""
+                    st.session_state.voice_chat_note = ""
                     st.rerun()
 
                 if chat_audio is not None:
@@ -1493,8 +1508,13 @@ with tab_copilot:
                                 getattr(chat_audio, "type", "audio/wav") or "audio/wav",
                             )
                         if transcript:
-                            send_pushback(transcript)
+                            cleaned = " ".join(transcript.split())
+                            st.session_state.pending_pushback_text = cleaned
+                            st.session_state.voice_chat_note = "Transcribed from voice — review or edit above, then click Send."
                             st.rerun()
+
+                if st.session_state.voice_chat_note:
+                    st.caption(st.session_state.voice_chat_note)
 
                 if st.session_state.chat_log:
                     st.divider()
