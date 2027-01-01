@@ -19,8 +19,9 @@ Rules:
   Indian beauty topics (skincare, makeup, haircare). NEVER invent a specific product such as 'matte lipstick' or 'sunscreen'.
 - If the message does NOT mention a specific audience, set audience to 'general beauty audience'. NEVER invent
   an audience such as 'college students'.
-- Set is_valid_campaign = false if the input is just a greeting, small talk, random gibberish, or a general
-  non-campaign question.
+- Set is_valid_campaign = false if the input is just a greeting, small talk, random gibberish, a general
+  non-campaign question, or a non-brief document such as a team/project plan, resume/CV, invoice, academic
+  paper, or technical spec (even if it mentions beauty terms as examples).
 - Set is_beauty_domain = false if the product is clearly outside beauty / personal care / grooming / fragrance /
   hygiene (e.g., cars, laptops, crypto, real estate, restaurants, pet supplies).
 - NEVER invent numbers. Leave budget_inr null; code fills it.
@@ -139,18 +140,52 @@ def _has_specific_product_or_topic(text: str) -> bool:
 
 _BEAUTY_KEYWORDS = frozenset({
     "beauty", "skin", "skincare", "sunscreen", "spf", "tan", "detan", "acne", "pimple", "glow",
-    "serum", "moisturi", "cream", "lotion", "cleanser", "face", "wash", "toner", "mask", "scrub",
-    "exfoliat", "lip", "lipstick", "balm", "tint", "gloss", "makeup", "foundation", "concealer",
-    "kajal", "eyeliner", "mascara", "blush", "primer", "compact", "highlighter", "bronzer",
-    "contour", "eyeshadow", "hair", "shampoo", "conditioner", "hairfall", "dandruff", "scalp",
-    "keratin", "bridal", "bride", "dulhan", "shaadi", "mehendi", "mehndi", "grwm", "haul",
-    "grooming", "beard", "perfume", "fragrance", "deo", "deodorant", "attar", "mist", "soap",
-    "body", "bath", "hygiene", "nail", "polish", "wax", "razor", "trimmer", "derma", "cosmetic",
-    "personal", "ayurved", "ubtan", "multani", "aloe", "niacinamide", "retinol", "salicylic",
-    "hyaluronic", "vitamin", "collagen", "biotin", "charcoal", "pigment", "dark", "eye", "hand",
-    "foot", "salon", "spa", "oil", "gel", "powder", "pack", "peel", "routine", "oily", "dry",
-    "sensitive", "combo", "matte", "dewy", "waterproof", "mineral",
+    "serum", "moisturi", "cream", "lotion", "cleanser", "toner", "scrub", "exfoliat", "lip",
+    "lipstick", "balm", "tint", "gloss", "makeup", "foundation", "concealer", "kajal", "eyeliner",
+    "mascara", "blush", "primer", "compact", "highlighter", "bronzer", "contour", "eyeshadow",
+    "hair", "shampoo", "conditioner", "hairfall", "dandruff", "scalp", "keratin", "bridal",
+    "bride", "dulhan", "shaadi", "mehendi", "mehndi", "grwm", "grooming", "beard", "perfume",
+    "fragrance", "deo", "deodorant", "attar", "mist", "soap", "bath", "hygiene", "nail", "wax",
+    "razor", "trimmer", "derma", "cosmetic", "ayurved", "ubtan", "multani", "aloe", "niacinamide",
+    "retinol", "salicylic", "hyaluronic", "collagen", "biotin", "charcoal", "pigment", "salon",
+    "spa", "peel", "oily", "matte", "dewy",
 })
+
+_BEAUTY_PHRASES = (
+    "face wash", "body wash", "shower gel", "hair oil", "beard oil", "essential oil", "facial oil",
+    "body lotion", "body butter", "body mist", "body scrub", "hand cream", "foot cream",
+    "eye cream", "under eye", "dark circles", "dark spots", "face pack", "face mask", "sheet mask",
+    "clay mask", "hair mask", "face scrub", "lip balm", "lip tint", "lip gloss", "lip oil",
+    "nail polish", "personal care", "skin care", "hair care", "dry skin", "oily skin", "dry hair",
+    "sensitive skin", "skincare routine", "haircare routine", "beauty routine", "aloe vera",
+    "rose water", "mineral sunscreen", "setting powder", "compact powder", "face powder",
+    "vitamin c serum", "aloe gel",
+)
+
+_STRONG_NON_BRIEF_CUES = (
+    "curriculum vitae", "work experience", "professional experience", "b.tech", "cgpa",
+    "tax invoice", "gstin", "total payable", "amount due", "bill to", "ship to", "salary slip",
+    "payslip", "bank statement", "ifsc", "table of contents", "bibliography", "syllabus",
+    "lecture notes", "team plan", "everyone owns", "person 1", "person 2", "fastapi",
+    "streamlit", "lightgbm", "github", "pull request", "repository", "api endpoint",
+    "system design", "tech stack", "privacy policy", "offer letter",
+)
+
+_SECONDARY_NON_BRIEF_CUES = (
+    "resume", "education", "internship", "certifications", "technical skills", "invoice",
+    "subtotal", "receipt", "purchase order", "team of", "sprint", "architecture", "assignment",
+    "semester", "abstract", "references", "appendix", "milestone", "milestones", "deadline",
+    "deliverables", "hackathon",
+)
+
+
+def _has_beauty_signal(low: str, words: list[str]) -> bool:
+    if any(
+        w in _BEAUTY_KEYWORDS or any(w.startswith(k) for k in _BEAUTY_KEYWORDS if len(k) >= 5)
+        for w in words
+    ):
+        return True
+    return any(re.search(rf"\b{re.escape(p)}\b", low) for p in _BEAUTY_PHRASES)
 
 _CHITCHAT_WORDS = frozenset({
     "hi", "hii", "hiii", "hello", "helloo", "hey", "heyy", "hola", "namaste", "yo", "sup",
@@ -200,13 +235,18 @@ _MSG_OUT_OF_DOMAIN = (
     "(skincare, makeup, haircare, fragrance, grooming). Try a beauty/personal-care product like "
     "sunscreen, lip tint, serum, or shampoo!"
 )
+_MSG_NON_BRIEF_DOC = (
+    "This looks like a project plan, resume, invoice, or general document rather than a beauty "
+    "campaign brief. Please enter or upload a campaign brief describing your beauty product, "
+    "target audience, and budget."
+)
 
 
 def classify_goal_input(text: str) -> tuple[str, str]:
-    """Deterministically reject greetings, gibberish, bare budgets, and clearly off-domain goals.
+    """Deterministically reject greetings, gibberish, bare budgets, non-brief docs, and off-domain goals.
 
     Returns (status, guidance_message) where status is one of:
-    'ok', 'chitchat', 'gibberish', 'budget_only', 'out_of_domain'.
+    'ok', 'chitchat', 'gibberish', 'budget_only', 'non_brief_doc', 'out_of_domain'.
     """
     raw = (text or "").strip()
     low = raw.lower()
@@ -217,10 +257,7 @@ def classify_goal_input(text: str) -> tuple[str, str]:
     has_tier = _infer_creator_type(raw) is not None
     words = re.findall(r"[a-z]+", low)
     has_devanagari = bool(re.search(r"[\u0900-\u097f]", raw))
-    has_beauty = any(
-        w in _BEAUTY_KEYWORDS or any(w.startswith(k) for k in _BEAUTY_KEYWORDS if len(k) >= 5)
-        for w in words
-    )
+    has_beauty = _has_beauty_signal(low, words)
 
     if not words and not has_devanagari:
         return ("budget_only", _MSG_BUDGET_ONLY) if has_budget else ("gibberish", _MSG_GIBBERISH)
@@ -238,6 +275,15 @@ def classify_goal_input(text: str) -> tuple[str, str]:
 
     if not has_beauty and not has_tier and not _has_specific_product_or_topic(raw):
         return ("budget_only", _MSG_BUDGET_ONLY) if has_budget else ("chitchat", _MSG_CHITCHAT)
+
+    strong_hits = sum(1 for c in _STRONG_NON_BRIEF_CUES if re.search(rf"\b{re.escape(c)}\b", low))
+    secondary_hits = sum(1 for c in _SECONDARY_NON_BRIEF_CUES if re.search(rf"\b{re.escape(c)}\b", low))
+    if (
+        strong_hits >= 2
+        or (strong_hits >= 1 and (strong_hits + secondary_hits >= 2 or not has_beauty))
+        or (secondary_hits >= 3 and "campaign brief" not in low)
+    ):
+        return ("non_brief_doc", _MSG_NON_BRIEF_DOC)
 
     if not has_beauty and any(w in _OFF_DOMAIN_WORDS for w in words):
         return ("out_of_domain", _MSG_OUT_OF_DOMAIN)
@@ -266,6 +312,12 @@ def parse_goal(text: str) -> tuple[GoalSpec, bool]:
     except Exception as e:
         print("Goal parser fell back to defaults:", type(e).__name__, e)
         spec, used = _fallback(text), False
+        low = (text or "").lower()
+        words = re.findall(r"[a-z]+", low)
+        has_beauty = _has_beauty_signal(low, words)
+        has_tier = _infer_creator_type(text) is not None
+        if len((text or "").strip()) > 400 or (not has_beauty and not has_tier):
+            spec.is_valid_campaign = False
     if not _has_specific_product_or_topic(text):
         spec.product = "general beauty"
         spec.audience = "general beauty audience"

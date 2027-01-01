@@ -268,6 +268,46 @@ class TestVoiceAndBriefImportEndpoints:
         monkeypatch.setattr(llm, "media_text_call", _boom)
         assert client.post("/transcribe", files={"file": ("voice.wav", b"RIFF0000WAVEfmt ", "audio/wav")}).status_code == 503
 
+    @pytest.mark.parametrize("filename,content", [
+        (
+            "team_plan.txt",
+            "Spend It Right: Team Plan. A plan for a team of four until the January 6 deadline. "
+            "Everyone owns one piece. Example: sunscreen with ₹10 lakh.",
+        ),
+        (
+            "resume.txt",
+            "Curriculum Vitae. Education: B.Tech, CGPA 8.7. Work Experience: Oil & gas operations.",
+        ),
+        (
+            "invoice.txt",
+            "Tax Invoice. GSTIN: 27AABCU9603R1ZM. Bill To: Demo Pvt Ltd. Total Payable: ₹50,000.",
+        ),
+        ("greeting.txt", "hello"),
+    ])
+    def test_import_brief_rejects_non_brief_documents(self, client, filename, content):
+        r = client.post(
+            "/import-brief",
+            files={"file": (filename, content.encode("utf-8"), "text/plain")},
+        )
+        assert r.status_code == 422
+        assert r.json()["detail"]
+
+    def test_import_pdf_rejects_team_plan(self, client, monkeypatch):
+        monkeypatch.setattr(
+            llm,
+            "media_text_call",
+            lambda *a, **k: (
+                "Spend It Right: Team Plan. Team of four. January 6 deadline. "
+                "Everyone owns one piece. Uses FastAPI, Streamlit, and LightGBM."
+            ),
+        )
+        r = client.post(
+            "/import-brief",
+            files={"file": ("Team Plan.pdf", b"%PDF-1.4 fake bytes", "application/pdf")},
+        )
+        assert r.status_code == 422
+        assert "campaign brief" in r.json()["detail"].lower()
+
 
 class TestAdversarialGoalAndChatGuardrails:
     @pytest.mark.parametrize("text,expected_missing", [
@@ -284,6 +324,19 @@ class TestAdversarialGoalAndChatGuardrails:
         ("Launch an electric tractor", "domain"),
         ("Promote a crypto app with ₹10 lakh", "domain"),
         ("Sell gaming laptops for ₹5 lakh", "domain"),
+        (
+            "Spend It Right: Team Plan. A plan for a team of four until the January 6 deadline. "
+            "Everyone owns one piece. Example: sunscreen with ₹10 lakh.",
+            "goal",
+        ),
+        (
+            "Curriculum Vitae. Education: B.Tech, CGPA 8.7. Work Experience: Oil & gas operations.",
+            "goal",
+        ),
+        (
+            "Tax Invoice. GSTIN: 27AABCU9603R1ZM. Bill To: Demo Pvt Ltd. Total Payable: ₹50,000.",
+            "goal",
+        ),
     ])
     def test_plan_rejects_non_brief_and_off_domain_without_creating_session(self, client, text, expected_missing):
         r = client.post("/plan", json={"goal_text": text})
@@ -291,6 +344,20 @@ class TestAdversarialGoalAndChatGuardrails:
         body = r.json()
         assert body["needs_input"] is True
         assert body["missing"] == expected_missing
+        assert body["goal"] is None
+        assert planner.SESSIONS == {}
+
+    def test_plan_with_llm_down_rejects_long_or_non_beauty_doc(self, client, monkeypatch):
+        def _boom(*a, **k):
+            raise RuntimeError("rate limited")
+
+        monkeypatch.setattr(llm, "json_call", _boom)
+        long_doc = "Random internal notes mentioning sunscreen and ₹10 lakh. " + ("Unrelated paragraph. " * 25)
+        r = client.post("/plan", json={"goal_text": long_doc})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["needs_input"] is True
+        assert body["missing"] == "goal"
         assert body["goal"] is None
         assert planner.SESSIONS == {}
 

@@ -601,6 +601,17 @@ def post_import_brief(file_bytes: bytes, filename: str) -> str | None:
             r = _embedded_client().post("/import-brief", files=files)
         else:
             r = requests.post(f"{API_URL}/import-brief", files=files, timeout=45)
+        if r.status_code == 422:
+            try:
+                detail = (r.json() or {}).get("detail")
+            except Exception:
+                detail = None
+            st.session_state.goal_guidance = detail or "Uploaded file does not look like a valid beauty campaign brief."
+            st.session_state.goal_guidance_kind = "warning"
+            st.session_state.imported_source_note = ""
+            st.session_state.plan = None
+            st.session_state.needs_budget_goal = None
+            return None
         r.raise_for_status()
         return (r.json() or {}).get("text")
     except Exception as e:
@@ -958,14 +969,15 @@ with tab_copilot:
                 with st.spinner("Loading..."):
                     text = post_import_brief(raw_file, brief_file.name)
                 if text:
-                    preview = " ".join(text.split())[:500]
-                    st.session_state.goal_input = preview
-                    st.session_state.pending_goal_text = preview
-                    st.session_state.imported_source_note = f"Imported from {brief_file.name} ({len(text):,} chars)"
-                    with st.spinner("Loading..."):
-                        res = post_plan(text)
-                    if res:
-                        apply_plan_response(res, text)
+                    cleaned = " ".join(text.split())[:2000]
+                    st.session_state.goal_input = cleaned
+                    st.session_state.pending_goal_text = cleaned
+                    st.session_state.imported_source_note = (
+                        f"Imported from {brief_file.name} ({len(text):,} chars) — review above and click Build plan."
+                    )
+                    st.session_state.goal_guidance = ""
+                    st.rerun()
+                elif st.session_state.goal_guidance:
                     st.rerun()
 
         if st.session_state.imported_source_note:

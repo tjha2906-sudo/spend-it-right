@@ -231,6 +231,10 @@ class TestInputAndDomainGuardrails:
     @pytest.mark.parametrize("text", [
         "coffee face scrub ₹5 lakh",
         "tea tree acne serum ₹6 lakh",
+        "face wash for oily skin ₹5 lakh",
+        "hair oil for hairfall ₹6 lakh",
+        "body lotion for dry skin ₹8 lakh",
+        "Campaign Brief: Matte Sunscreen Launch. Deliverables: 5 Reels. Deadline: Jan 15. Budget ₹10 lakh.",
         "only micro creators",
         "Launch a lip balm for college students",
         "Launch sunscreen with ₹10 lakh",
@@ -238,3 +242,40 @@ class TestInputAndDomainGuardrails:
     def test_valid_beauty_and_tier_inputs_allowed(self, text):
         status, _ = goal_parser.classify_goal_input(text)
         assert status == "ok"
+
+    @pytest.mark.parametrize("text", [
+        (
+            "Spend It Right: Team Plan. A plan from December 27 to the January 6 deadline, "
+            "for a team of four. Everyone owns one piece. Example campaign: sunscreen with ₹10 lakh."
+        ),
+        (
+            "Curriculum Vitae. Education: B.Tech Computer Science, CGPA 8.9. "
+            "Work Experience: Oil & gas supply chain analyst, hand-coded dashboards."
+        ),
+        (
+            "Tax Invoice #4021. GSTIN: 27AABCU9603R1ZM. Bill To: Acme Corp. "
+            "Subtotal: ₹42,372. Total Payable: ₹50,000."
+        ),
+    ])
+    def test_non_brief_documents_rejected(self, text):
+        status, msg = goal_parser.classify_goal_input(text)
+        assert status == "non_brief_doc"
+        assert "campaign brief" in msg.lower()
+
+    def test_fallback_marks_long_or_non_beauty_text_invalid(self, monkeypatch):
+        def _boom(*args, **kwargs):
+            raise RuntimeError("rate limited")
+
+        monkeypatch.setattr(llm, "json_call", _boom)
+        long_doc = "Launching a sunscreen with ₹10 lakh. " + ("Details about schedule and workflow. " * 20)
+        spec_long, used_long = goal_parser.parse_goal(long_doc)
+        assert used_long is False
+        assert spec_long.is_valid_campaign is False
+
+        spec_non_beauty, used_nb = goal_parser.parse_goal("Quarterly logistics review for ₹10 lakh")
+        assert used_nb is False
+        assert spec_non_beauty.is_valid_campaign is False
+
+        spec_short, used_short = goal_parser.parse_goal("Launch sunscreen with ₹6 lakh")
+        assert used_short is False
+        assert spec_short.is_valid_campaign is True

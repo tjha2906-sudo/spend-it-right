@@ -41,10 +41,19 @@ def plan(req: PlanRequest):
         return {"needs_input": True, "missing": missing, "question": guidance, "goal": None}
     goal, used_llm = parse_goal(req.goal_text)
     if not goal.is_valid_campaign:
+        question = (
+            "Tell me your campaign goal to get started — for example: 'We are launching a sunscreen for college students with ₹10 lakh.'"
+            if used_llm
+            else (
+                "Could not recognize a valid beauty campaign brief in that input. "
+                "Please enter a concise brief describing your beauty product, target audience, and budget "
+                "(e.g., 'sunscreen for college students with ₹10 lakh')."
+            )
+        )
         return {
             "needs_input": True,
             "missing": "goal",
-            "question": "Tell me your campaign goal to get started — for example: 'We are launching a sunscreen for college students with ₹10 lakh.'",
+            "question": question,
             "goal": None,
         }
     if not goal.is_beauty_domain:
@@ -111,4 +120,7 @@ async def import_brief(file: UploadFile = File(...)):
         raise HTTPException(422, str(e))
     except Exception as e:
         raise HTTPException(503, f"Could not extract brief text: {type(e).__name__}")
+    status, guidance = classify_goal_input(text)
+    if status in ("non_brief_doc", "out_of_domain", "gibberish", "chitchat"):
+        raise HTTPException(422, guidance)
     return {"text": text, "filename": file.filename or "brief.txt", "chars": len(text)}
