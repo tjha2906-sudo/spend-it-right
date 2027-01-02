@@ -751,15 +751,11 @@ def _style_altair(chart):
     )
 
 
-def _run_preset(prompt_text: str) -> None:
+def _fill_preset(prompt_text: str) -> None:
     st.session_state.goal_input = prompt_text
     st.session_state.pending_goal_text = prompt_text
-    st.session_state.imported_source_note = ""
+    st.session_state.imported_source_note = "Preset loaded — review or edit above, then click Build plan."
     st.session_state.goal_guidance = ""
-    with st.spinner("Loading..."):
-        res = post_plan(prompt_text)
-    if res:
-        apply_plan_response(res, prompt_text)
     st.rerun()
 
 
@@ -928,7 +924,7 @@ with tab_copilot:
     if st.session_state.pending_demo_prompt:
         demo_prompt = st.session_state.pending_demo_prompt
         st.session_state.pending_demo_prompt = None
-        _run_preset(demo_prompt)
+        _fill_preset(demo_prompt)
     with st.container(border=True):
         st.markdown("<div class='section-kicker'>Step 1 · Campaign Brief</div>", unsafe_allow_html=True)
         if st.session_state.pending_goal_text is not None:
@@ -973,7 +969,7 @@ with tab_copilot:
             if st.button("Vague goal (no budget)", use_container_width=True):
                 chosen_preset = "We want to launch a lip balm for college students."
         if chosen_preset:
-            _run_preset(chosen_preset)
+            _fill_preset(chosen_preset)
 
         if goal_audio is not None:
             raw_audio = goal_audio.getvalue()

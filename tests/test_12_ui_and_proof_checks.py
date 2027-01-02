@@ -185,6 +185,28 @@ class TestStreamlitUIStates:
         assert at.session_state["pending_goal_text"] is None
         assert at.session_state["pending_pushback_text"] is None
 
+    def test_ui_preset_button_fills_input_without_building_plan(self, monkeypatch):
+        from streamlit.testing.v1 import AppTest
+
+        resp_ok = MagicMock(status_code=200)
+        monkeypatch.setattr(requests, "get", lambda *a, **k: resp_ok)
+        monkeypatch.setattr(
+            requests,
+            "post",
+            lambda *a, **k: (_ for _ in ()).throw(AssertionError("Preset button should not call /plan automatically")),
+        )
+
+        at = AppTest.from_file(str(UI_PATH))
+        at.session_state["tour_shown"] = True
+        at.run(timeout=15)
+        assert not at.exception
+
+        preset_btn = next(b for b in at.button if b.label == "Sunscreen launch (₹10L)")
+        preset_btn.click().run(timeout=15)
+        assert not at.exception
+        assert at.session_state["goal_text_input"] == "We are launching a sunscreen for college students and we have ₹10 lakh."
+        assert at.session_state["plan"] is None
+
 
 class TestProofChecksReportIntegrity:
     def test_split_sums_and_metrics_beating_baselines(self):
