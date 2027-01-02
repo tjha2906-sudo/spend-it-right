@@ -41,18 +41,32 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------------------------
-# Modern Dark-Slate SaaS Styling
+# Royal Violet & Magenta SaaS Styling (#38065f, #941874, #711de0, #ffffff)
 # ---------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    /* Global layout & chrome */
+    /* Global layout & layered gradient background */
+    .stApp, [data-testid="stAppViewContainer"] {
+        background:
+            radial-gradient(900px circle at 10% 8%, rgba(113, 29, 224, 0.48), transparent 58%),
+            radial-gradient(850px circle at 90% 14%, rgba(148, 24, 116, 0.50), transparent 56%),
+            radial-gradient(780px circle at 50% 96%, rgba(148, 24, 116, 0.32), transparent 60%),
+            linear-gradient(150deg, #38065f 0%, #2a0448 50%, #38065f 100%) !important;
+        background-attachment: fixed !important;
+        color: #ffffff;
+    }
     #MainMenu, footer, [data-testid="stDecoration"] { visibility: hidden; height: 0; }
-    header[data-testid="stHeader"] { background: transparent; }
+    header[data-testid="stHeader"] { background: transparent !important; }
     .block-container {
         padding-top: 1.4rem;
         padding-bottom: 3rem;
         max-width: 1320px;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: rgba(56, 6, 95, 0.48);
+        border-color: rgba(255, 255, 255, 0.18);
+        border-radius: 14px;
     }
 
     /* Hero banner */
@@ -64,28 +78,28 @@ st.markdown(
         padding: 1.4rem 1.75rem;
         margin-bottom: 1.15rem;
         border-radius: 16px;
-        border: 1px solid rgba(99, 102, 241, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.24);
         background:
-            radial-gradient(600px circle at 10% 10%, rgba(99, 102, 241, 0.20), transparent 60%),
-            radial-gradient(500px circle at 92% 90%, rgba(34, 211, 238, 0.14), transparent 60%),
-            linear-gradient(135deg, rgba(17, 24, 39, 0.96), rgba(15, 23, 42, 0.94));
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+            radial-gradient(600px circle at 10% 10%, rgba(113, 29, 224, 0.42), transparent 60%),
+            radial-gradient(500px circle at 92% 90%, rgba(148, 24, 116, 0.42), transparent 60%),
+            linear-gradient(135deg, rgba(56, 6, 95, 0.94), rgba(148, 24, 116, 0.36));
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
     }
     .hero-title {
         font-size: 1.95rem;
         font-weight: 800;
         letter-spacing: -0.03em;
         margin: 0;
-        color: #F8FAFC;
+        color: #ffffff;
         line-height: 1.15;
     }
     .hero-accent {
-        background: linear-gradient(90deg, #818CF8, #22D3EE);
+        background: linear-gradient(90deg, #ffffff 10%, #f5d0fe 55%, #f9a8d4 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
     .hero-sub {
-        color: #94A3B8;
+        color: rgba(255, 255, 255, 0.84);
         font-size: 0.96rem;
         margin: 0.35rem 0 0 0;
         max-width: 720px;
@@ -100,43 +114,43 @@ st.markdown(
         font-size: 0.8rem;
         font-weight: 600;
         white-space: nowrap;
-        border: 1px solid rgba(148, 163, 184, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.24);
     }
     .status-online {
-        background: rgba(16, 185, 129, 0.14);
+        background: rgba(16, 185, 129, 0.16);
         color: #34D399;
-        border-color: rgba(16, 185, 129, 0.35);
+        border-color: rgba(16, 185, 129, 0.38);
     }
     .status-offline {
-        background: rgba(244, 63, 94, 0.14);
+        background: rgba(244, 63, 94, 0.16);
         color: #FB7185;
-        border-color: rgba(244, 63, 94, 0.35);
+        border-color: rgba(244, 63, 94, 0.38);
     }
 
     /* Elevated KPI cards */
     div[data-testid="stMetric"] {
-        background: linear-gradient(180deg, rgba(30, 41, 59, 0.72), rgba(17, 24, 39, 0.88));
-        border: 1px solid rgba(148, 163, 184, 0.16);
+        background: linear-gradient(180deg, rgba(113, 29, 224, 0.28), rgba(56, 6, 95, 0.78));
+        border: 1px solid rgba(255, 255, 255, 0.20);
         border-radius: 14px;
         padding: 1rem 1.15rem;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.24);
     }
     div[data-testid="stMetricLabel"] p {
-        color: #94A3B8 !important;
+        color: rgba(255, 255, 255, 0.78) !important;
         font-size: 0.78rem !important;
         font-weight: 600 !important;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
     div[data-testid="stMetricValue"] {
-        color: #F8FAFC !important;
+        color: #ffffff !important;
         font-size: 1.55rem !important;
         font-weight: 700 !important;
         font-variant-numeric: tabular-nums;
     }
     div[data-testid="stMetricDelta"] {
         font-size: 0.82rem !important;
-        color: #94A3B8 !important;
+        color: rgba(255, 255, 255, 0.78) !important;
         font-variant-numeric: tabular-nums;
     }
     div[data-testid="stMetricDelta"] svg {
@@ -148,13 +162,13 @@ st.markdown(
         font-weight: 600;
         font-size: 0.94rem;
         padding: 0.55rem 0.9rem;
-        color: #94A3B8;
+        color: rgba(255, 255, 255, 0.72);
     }
     button[data-baseweb="tab"][aria-selected="true"] {
-        color: #F8FAFC;
+        color: #ffffff;
     }
     div[data-baseweb="tab-highlight"] {
-        background-color: #6366F1 !important;
+        background: linear-gradient(90deg, #ffffff, #941874) !important;
         height: 3px !important;
         border-radius: 3px;
     }
@@ -163,40 +177,48 @@ st.markdown(
     .stButton > button {
         border-radius: 10px;
         font-weight: 600;
-        border: 1px solid rgba(148, 163, 184, 0.22);
+        background: rgba(56, 6, 95, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        color: #ffffff;
         transition: all 0.15s ease;
     }
+    .stButton > button:hover {
+        background: rgba(113, 29, 224, 0.42);
+        border-color: rgba(255, 255, 255, 0.55);
+        color: #ffffff;
+    }
     .stButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #6366F1, #4F46E5);
-        border: 1px solid rgba(129, 140, 248, 0.55);
-        color: #FFFFFF;
+        background: linear-gradient(135deg, #711de0, #941874);
+        border: 1px solid rgba(255, 255, 255, 0.38);
+        color: #ffffff;
+        box-shadow: 0 4px 18px rgba(113, 29, 224, 0.38);
     }
     .stButton > button[kind="primary"]:hover {
         filter: brightness(1.08);
     }
     div[data-testid="stPopover"] > button {
         border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        background: rgba(30, 41, 59, 0.72);
-        color: #E2E8F0;
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        background: rgba(56, 6, 95, 0.62);
+        color: #ffffff;
         transition: all 0.15s ease;
     }
     div[data-testid="stPopover"] > button:hover {
-        border-color: rgba(129, 140, 248, 0.65);
-        background: rgba(99, 102, 241, 0.18);
-        color: #FFFFFF;
+        border-color: rgba(255, 255, 255, 0.60);
+        background: rgba(113, 29, 224, 0.42);
+        color: #ffffff;
     }
 
     /* Cards & badges */
     .brief-box {
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.10), rgba(15, 23, 42, 0.86));
-        border: 1px solid rgba(99, 102, 241, 0.26);
-        border-left: 4px solid #6366F1;
+        background: linear-gradient(135deg, rgba(113, 29, 224, 0.24), rgba(56, 6, 95, 0.84));
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-left: 4px solid #ffffff;
         padding: 1.05rem 1.25rem;
         border-radius: 12px;
         margin: 0.65rem 0 1.05rem 0;
         line-height: 1.62;
-        color: #E2E8F0;
+        color: #ffffff;
     }
     .brief-meta {
         display: flex;
@@ -213,19 +235,19 @@ st.markdown(
         letter-spacing: 0.01em;
     }
     .badge-ok {
-        background: rgba(16, 185, 129, 0.16);
+        background: rgba(16, 185, 129, 0.18);
         color: #34D399;
-        border: 1px solid rgba(16, 185, 129, 0.30);
+        border: 1px solid rgba(16, 185, 129, 0.34);
     }
     .badge-warn {
-        background: rgba(245, 158, 11, 0.16);
+        background: rgba(245, 158, 11, 0.18);
         color: #FBBF24;
-        border: 1px solid rgba(245, 158, 11, 0.32);
+        border: 1px solid rgba(245, 158, 11, 0.36);
     }
     .badge-info {
-        background: rgba(99, 102, 241, 0.16);
-        color: #A5B4FC;
-        border: 1px solid rgba(99, 102, 241, 0.32);
+        background: rgba(113, 29, 224, 0.38);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.30);
     }
     .badge-approved {
         background: rgba(16, 185, 129, 0.22);
@@ -245,12 +267,12 @@ st.markdown(
         padding: 3px 10px;
         border-radius: 8px;
         font-size: 0.78rem;
-        background: rgba(30, 41, 59, 0.85);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        color: #CBD5E1;
+        background: rgba(56, 6, 95, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        color: rgba(255, 255, 255, 0.88);
     }
     .chip-tag b {
-        color: #F8FAFC;
+        color: #ffffff;
         font-weight: 600;
     }
 
@@ -262,35 +284,35 @@ st.markdown(
         display: flex;
         justify-content: space-between;
         font-size: 0.78rem;
-        color: #94A3B8;
+        color: rgba(255, 255, 255, 0.82);
         margin-bottom: 0.28rem;
     }
     .util-track {
         width: 100%;
         height: 7px;
-        background: rgba(148, 163, 184, 0.16);
+        background: rgba(255, 255, 255, 0.18);
         border-radius: 999px;
         overflow: hidden;
     }
     .util-fill {
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #6366F1, #22D3EE);
+        background: linear-gradient(90deg, #711de0, #941874, #ffffff);
     }
 
     /* Trend cards */
     .trend-card {
         padding: 0.85rem 1rem;
         border-radius: 12px;
-        background: rgba(17, 24, 39, 0.86);
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        border-top: 3px solid #64748B;
+        background: rgba(56, 6, 95, 0.76);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-top: 3px solid #711de0;
         margin-bottom: 0.6rem;
     }
     .trend-rising { border-top-color: #10B981; }
     .trend-falling { border-top-color: #F43F5E; }
-    .trend-flat { border-top-color: #6366F1; }
-    .trend-unknown { border-top-color: #64748B; }
+    .trend-flat { border-top-color: #711de0; }
+    .trend-unknown { border-top-color: rgba(255, 255, 255, 0.45); }
     .trend-head {
         display: flex;
         justify-content: space-between;
@@ -301,7 +323,7 @@ st.markdown(
     .trend-name {
         font-size: 0.88rem;
         font-weight: 700;
-        color: #F1F5F9;
+        color: #ffffff;
     }
     .trend-pill {
         font-size: 0.7rem;
@@ -311,33 +333,33 @@ st.markdown(
         padding: 2px 8px;
         border-radius: 999px;
     }
-    .pill-rising { background: rgba(16, 185, 129, 0.18); color: #34D399; }
-    .pill-falling { background: rgba(244, 63, 94, 0.18); color: #FB7185; }
-    .pill-flat { background: rgba(99, 102, 241, 0.18); color: #A5B4FC; }
-    .pill-unknown { background: rgba(148, 163, 184, 0.18); color: #94A3B8; }
+    .pill-rising { background: rgba(16, 185, 129, 0.20); color: #34D399; }
+    .pill-falling { background: rgba(244, 63, 94, 0.20); color: #FB7185; }
+    .pill-flat { background: rgba(113, 29, 224, 0.35); color: #ffffff; }
+    .pill-unknown { background: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.85); }
     .trend-val {
         font-size: 1.25rem;
         font-weight: 700;
-        color: #F8FAFC;
+        color: #ffffff;
         font-variant-numeric: tabular-nums;
     }
     .trend-sub {
         font-size: 0.77rem;
-        color: #94A3B8;
+        color: rgba(255, 255, 255, 0.76);
         margin-top: 0.15rem;
     }
 
     /* Conflict cards */
     .conflict-box {
-        background: rgba(245, 158, 11, 0.08);
-        border: 1px solid rgba(245, 158, 11, 0.28);
+        background: rgba(148, 24, 116, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.22);
         border-left: 4px solid #F59E0B;
         padding: 0.9rem 1.05rem;
         border-radius: 11px;
         margin-bottom: 0.65rem;
         font-size: 0.88rem;
         line-height: 1.5;
-        color: #E2E8F0;
+        color: #ffffff;
     }
     .conflict-rule {
         display: inline-block;
@@ -345,15 +367,15 @@ st.markdown(
         border-radius: 6px;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 0.73rem;
-        background: rgba(245, 158, 11, 0.18);
+        background: rgba(245, 158, 11, 0.20);
         color: #FCD34D;
         margin-left: 0.4rem;
     }
 
     /* Onboarding agent cards */
     .agent-card {
-        background: linear-gradient(180deg, rgba(30, 41, 59, 0.55), rgba(17, 24, 39, 0.85));
-        border: 1px solid rgba(148, 163, 184, 0.16);
+        background: linear-gradient(180deg, rgba(113, 29, 224, 0.24), rgba(56, 6, 95, 0.86));
+        border: 1px solid rgba(255, 255, 255, 0.20);
         border-radius: 14px;
         padding: 1.1rem 1.2rem;
         height: 100%;
@@ -361,34 +383,34 @@ st.markdown(
     .agent-title {
         font-size: 1rem;
         font-weight: 700;
-        color: #F8FAFC;
+        color: #ffffff;
         margin: 0.1rem 0 0.2rem 0;
     }
     .agent-tag {
         font-size: 0.73rem;
         font-weight: 600;
-        color: #818CF8;
+        color: #f5d0fe;
         text-transform: uppercase;
         letter-spacing: 0.05em;
         margin-bottom: 0.5rem;
     }
     .agent-desc {
         font-size: 0.86rem;
-        color: #94A3B8;
+        color: rgba(255, 255, 255, 0.84);
         line-height: 1.5;
         margin: 0;
     }
 
     /* Creator inspector card */
     .inspector-card {
-        background: rgba(17, 24, 39, 0.86);
-        border: 1px solid rgba(148, 163, 184, 0.16);
+        background: rgba(56, 6, 95, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.20);
         border-radius: 12px;
         padding: 0.95rem 1.05rem;
         margin-bottom: 0.65rem;
         line-height: 1.65;
         font-size: 0.88rem;
-        color: #CBD5E1;
+        color: rgba(255, 255, 255, 0.84);
     }
     .inspector-card h5 {
         margin: 0 0 0.45rem 0;
@@ -396,29 +418,30 @@ st.markdown(
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #818CF8;
+        color: #f5d0fe;
     }
     .inspector-card b {
-        color: #F8FAFC;
+        color: #ffffff;
     }
 
     .golden-bar {
         padding: 0.78rem 1.1rem;
         border-radius: 11px;
-        background: rgba(34, 211, 238, 0.07);
-        border: 1px solid rgba(34, 211, 238, 0.24);
+        background: rgba(148, 24, 116, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-left: 3px solid #ffffff;
         font-size: 0.85rem;
-        color: #CBD5E1;
+        color: rgba(255, 255, 255, 0.92);
         margin-top: 0.85rem;
     }
-    .golden-bar b { color: #67E8F9; }
+    .golden-bar b { color: #ffffff; }
 
     .section-kicker {
         font-size: 0.74rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: #818CF8;
+        color: #f5d0fe;
         margin-bottom: 0.2rem;
     }
     .plan-title-row {
@@ -431,13 +454,13 @@ st.markdown(
         margin: 0;
         font-size: 1.38rem;
         font-weight: 700;
-        color: #F8FAFC;
+        color: #ffffff;
     }
 
     /* Interactive judge quick-start tour */
     .tour-card {
-        background: linear-gradient(135deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.90));
-        border: 1px solid rgba(99, 102, 241, 0.28);
+        background: linear-gradient(135deg, rgba(113, 29, 224, 0.24), rgba(56, 6, 95, 0.88));
+        border: 1px solid rgba(255, 255, 255, 0.20);
         border-radius: 14px;
         padding: 1.15rem 1.35rem;
         margin: 0.65rem 0 0.85rem 0;
@@ -450,39 +473,40 @@ st.markdown(
         font-weight: 700;
         letter-spacing: 0.05em;
         text-transform: uppercase;
-        background: rgba(99, 102, 241, 0.18);
-        color: #A5B4FC;
-        border: 1px solid rgba(99, 102, 241, 0.32);
+        background: rgba(113, 29, 224, 0.38);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.30);
     }
     .tour-title {
         font-size: 1.18rem;
         font-weight: 700;
-        color: #F8FAFC;
+        color: #ffffff;
         margin: 0.55rem 0 0.4rem 0;
     }
     .tour-body {
         margin: 0.35rem 0 0.7rem 1.1rem;
         padding: 0;
-        color: #CBD5E1;
+        color: rgba(255, 255, 255, 0.84);
         font-size: 0.9rem;
         line-height: 1.6;
     }
     .tour-body b {
-        color: #F8FAFC;
+        color: #ffffff;
     }
     .tour-tip {
-        background: rgba(34, 211, 238, 0.08);
-        border-left: 3px solid #22D3EE;
+        background: rgba(148, 24, 116, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-left: 3px solid #ffffff;
         border-radius: 8px;
         padding: 0.55rem 0.85rem;
         font-size: 0.84rem;
-        color: #CBD5E1;
+        color: rgba(255, 255, 255, 0.92);
     }
     .tour-tip b {
-        color: #67E8F9;
+        color: #ffffff;
     }
     .tour-dots {
-        color: #64748B;
+        color: rgba(255, 255, 255, 0.65);
         font-size: 0.8rem;
         margin-left: 0.6rem;
     }
@@ -703,17 +727,17 @@ def _style_altair(chart):
         chart.configure(background="transparent")
         .configure_view(strokeWidth=0)
         .configure_axis(
-            labelColor="#94A3B8",
-            titleColor="#94A3B8",
-            gridColor="rgba(148,163,184,0.12)",
-            domainColor="rgba(148,163,184,0.20)",
-            tickColor="rgba(148,163,184,0.20)",
+            labelColor="#ffffff",
+            titleColor="rgba(255,255,255,0.85)",
+            gridColor="rgba(255,255,255,0.14)",
+            domainColor="rgba(255,255,255,0.28)",
+            tickColor="rgba(255,255,255,0.28)",
             labelFontSize=11,
             titleFontSize=11,
         )
         .configure_legend(
-            labelColor="#CBD5E1",
-            titleColor="#94A3B8",
+            labelColor="#ffffff",
+            titleColor="rgba(255,255,255,0.85)",
             orient="bottom",
             direction="horizontal",
         )
@@ -1271,7 +1295,7 @@ with tab_copilot:
                                 color=alt.Color(
                                     "audit_label:N",
                                     legend=alt.Legend(title=None, orient="top"),
-                                    scale=alt.Scale(domain=["OK", "Cautious"], range=["#6366F1", "#F59E0B"]),
+                                    scale=alt.Scale(domain=["OK", "Cautious"], range=["#711de0", "#941874"]),
                                 ),
                                 tooltip=[
                                     alt.Tooltip("creator_id:N", title="Creator"),
@@ -1283,7 +1307,7 @@ with tab_copilot:
                         )
                         spend_labels = (
                             alt.Chart(top_df)
-                            .mark_text(align="left", baseline="middle", dx=6, color="#CBD5E1", fontSize=11)
+                            .mark_text(align="left", baseline="middle", dx=6, color="#ffffff", fontSize=11)
                             .encode(
                                 y=alt.Y(
                                     "creator_id:N",
@@ -1300,10 +1324,10 @@ with tab_copilot:
 
                     with st.container(border=True):
                         st.markdown("**Predicted Views & 80% Range (p10–p90)**")
-                        st.caption("Grey bar shows the cautious 80% range (p10 to p90); cyan dot marks likely views (p50).")
+                        st.caption("Light bar shows the cautious 80% range (p10 to p90); white dot marks likely views (p50).")
                         range_rule = (
                             alt.Chart(top_df)
-                            .mark_rule(color="#475569", strokeWidth=4, strokeCap="round")
+                            .mark_rule(color="rgba(255,255,255,0.45)", strokeWidth=4, strokeCap="round")
                             .encode(
                                 y=alt.Y(
                                     "creator_id:N",
@@ -1329,7 +1353,7 @@ with tab_copilot:
                         )
                         p10_pts = (
                             alt.Chart(top_df)
-                            .mark_circle(size=35, color="#64748B")
+                            .mark_circle(size=35, color="#d8b4fe")
                             .encode(
                                 y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
                                 x=alt.X("expected_views_low:Q", scale=alt.Scale(domain=[0, views_max])),
@@ -1337,7 +1361,7 @@ with tab_copilot:
                         )
                         p90_pts = (
                             alt.Chart(top_df)
-                            .mark_circle(size=35, color="#94A3B8")
+                            .mark_circle(size=35, color="#f5d0fe")
                             .encode(
                                 y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
                                 x=alt.X("expected_views_high:Q", scale=alt.Scale(domain=[0, views_max])),
@@ -1345,7 +1369,7 @@ with tab_copilot:
                         )
                         p50_pts = (
                             alt.Chart(top_df)
-                            .mark_circle(size=110, color="#22D3EE", stroke="#0B1120", strokeWidth=1.5)
+                            .mark_circle(size=110, color="#ffffff", stroke="#711de0", strokeWidth=1.5)
                             .encode(
                                 y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
                                 x=alt.X("expected_views_likely:Q", scale=alt.Scale(domain=[0, views_max])),
@@ -1359,7 +1383,7 @@ with tab_copilot:
                         )
                         p50_labels = (
                             alt.Chart(top_df)
-                            .mark_text(align="left", baseline="middle", dx=8, color="#CBD5E1", fontSize=11)
+                            .mark_text(align="left", baseline="middle", dx=8, color="#ffffff", fontSize=11)
                             .encode(
                                 y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
                                 x=alt.X("expected_views_high:Q", scale=alt.Scale(domain=[0, views_max])),
@@ -1632,7 +1656,7 @@ with tab_proof:
                     color=alt.Color(
                         "Interval:N",
                         title=None,
-                        scale=alt.Scale(domain=["Raw", "CQR Calibrated"], range=["#64748B", "#6366F1"]),
+                        scale=alt.Scale(domain=["Raw", "CQR Calibrated"], range=["#941874", "#711de0"]),
                     ),
                     tooltip=[
                         alt.Tooltip("Segment:N"),
@@ -1643,7 +1667,7 @@ with tab_proof:
             )
             target_line = (
                 alt.Chart(pd.DataFrame({"y": [0.80]}))
-                .mark_rule(color="#22D3EE", strokeDash=[5, 4], strokeWidth=2)
+                .mark_rule(color="#ffffff", strokeDash=[5, 4], strokeWidth=2)
                 .encode(y="y:Q")
             )
             st.altair_chart(_style_altair((bars + target_line).properties(height=270)), use_container_width=True)
@@ -1668,7 +1692,7 @@ with tab_proof:
                     color=alt.Color(
                         "Strategy:N",
                         title=None,
-                        scale=alt.Scale(domain=["Our Trained Planner", "Most-Followed Baseline"], range=["#10B981", "#64748B"]),
+                        scale=alt.Scale(domain=["Our Trained Planner", "Most-Followed Baseline"], range=["#711de0", "#941874"]),
                     ),
                     tooltip=[
                         alt.Tooltip("Metric:N"),
