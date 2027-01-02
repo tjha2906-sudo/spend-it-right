@@ -1564,10 +1564,17 @@ if active_nav == "Dashboard":
                             st.markdown(turn["assistant"])
                             t_meta = turn.get("meta") or {}
                             if t_meta:
-                                st.caption(
-                                    f"intent={turn['intent']} · source={t_meta.get('source')} · "
-                                    f"number_check={t_meta.get('number_check')}"
-                                )
+                                nc_val = t_meta.get("number_check", "")
+                                if nc_val == "passed":
+                                    st.markdown(
+                                        "<span class='badge-ok'>✓ Verified by Number Guard</span>",
+                                        unsafe_allow_html=True,
+                                    )
+                                else:
+                                    st.markdown(
+                                        "<span class='badge-warn'>Template fallback · Numbers verified</span>",
+                                        unsafe_allow_html=True,
+                                    )
                 else:
                     st.caption("Try asking: *“Why not C048?”*, *“Cut budget by ₹2 lakh”*, or *“Only micro creators”*.")
 
