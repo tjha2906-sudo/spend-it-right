@@ -69,7 +69,11 @@ class TestStreamlitUIStates:
 
         monkeypatch.setattr(Path, "exists", _fake_exists)
         at = AppTest.from_file(str(UI_PATH))
+        at.session_state["tour_shown"] = True
         at.run(timeout=15)
+        assert not at.exception
+        proof_btn = next(b for b in at.button if b.label == "Model Proof")
+        proof_btn.click().run(timeout=15)
         assert not at.exception
         infos = [i.value for i in at.info]
         assert any("evaluate_proof_checks" in i for i in infos)
@@ -206,6 +210,24 @@ class TestStreamlitUIStates:
         assert not at.exception
         assert at.session_state["goal_text_input"] == "We are launching a sunscreen for college students and we have ₹10 lakh."
         assert at.session_state["plan"] is None
+
+    def test_ui_top_navbar_switches_pages(self, monkeypatch):
+        from streamlit.testing.v1 import AppTest
+
+        resp_ok = MagicMock(status_code=200)
+        monkeypatch.setattr(requests, "get", lambda *a, **k: resp_ok)
+
+        at = AppTest.from_file(str(UI_PATH))
+        at.session_state["tour_shown"] = True
+        at.run(timeout=15)
+        assert not at.exception
+        assert at.session_state["active_nav"] == "Dashboard"
+
+        for target in ("Creators", "Risks & Audit", "Model Proof", "Dashboard"):
+            btn = next(b for b in at.button if b.label == target)
+            btn.click().run(timeout=15)
+            assert not at.exception
+            assert at.session_state["active_nav"] == target
 
 
 class TestProofChecksReportIntegrity:

@@ -58,7 +58,7 @@ st.markdown(
     #MainMenu, footer, [data-testid="stDecoration"] { visibility: hidden; height: 0; }
     header[data-testid="stHeader"] { background: transparent !important; }
     .block-container {
-        padding-top: 1.4rem;
+        padding-top: 1.0rem;
         padding-bottom: 3rem;
         max-width: 1320px;
     }
@@ -67,6 +67,67 @@ st.markdown(
         border-color: rgba(139, 29, 94, 0.14);
         border-radius: 14px;
         box-shadow: 0 2px 12px rgba(30, 20, 32, 0.04);
+    }
+
+    /* Top SaaS Navigation Bar */
+    .nav-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        white-space: nowrap;
+        padding-left: 0.25rem;
+    }
+    .nav-logo {
+        font-size: 1.18rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #1E1420;
+    }
+    .nav-sep {
+        color: rgba(139, 29, 94, 0.25);
+        font-weight: 400;
+    }
+    .nav-sub {
+        font-size: 0.84rem;
+        color: #6B5B6E;
+        font-weight: 500;
+    }
+    .nav-status {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+    }
+    .stButton > button[kind="tertiary"] {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #6B5B6E !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+    }
+    .stButton > button[kind="tertiary"]:hover {
+        background: rgba(139, 29, 94, 0.06) !important;
+        color: #8B1D5E !important;
+    }
+    .page-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        margin: 0.45rem 0 0.9rem 0;
+    }
+    .page-head-title {
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: #1E1420;
+        margin: 0;
+        line-height: 1.15;
+    }
+    .page-head-sub {
+        color: #6B5B6E;
+        font-size: 0.96rem;
+        margin: 0.25rem 0 0 0;
     }
 
     /* Hero banner */
@@ -675,6 +736,7 @@ for key, default in [
     ("pending_demo_prompt", None),
     ("goal_guidance", ""),
     ("goal_guidance_kind", "info"),
+    ("active_nav", "Dashboard"),
 ]:
     if key not in st.session_state:
         st.session_state[key] = default
@@ -865,41 +927,59 @@ def _show_tour_dialog() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Hero Header
+# Top SaaS Navigation Bar
 # ---------------------------------------------------------------------------
 is_online = backend_alive()
-status_html = (
-    "<span class='status-pill status-online'>● API Online · 166 Creators · LightGBM + CQR</span>"
+nav_status_html = (
+    "<span class='status-pill status-online'>● AI Active</span>"
     if is_online
     else "<span class='status-pill status-offline'>● API Offline</span>"
 )
-st.markdown(
-    f"""
-    <div class='hero-card'>
-      <div>
-        <h1 class='hero-title'>Spend It <span class='hero-accent'>Right</span></h1>
-        <p class='hero-sub'>AI-native creator campaign co-pilot — describe your goal in plain words;
-        three specialized ML agents pick who to back, allocate every rupee, and defend every tradeoff under a strict Number Guard.</p>
-      </div>
-      <div>{status_html}</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+_NAV_ITEMS = ("Dashboard", "Creators", "Risks & Audit", "Model Proof")
+
+with st.container(border=True):
+    n_brand, n_d, n_c, n_r, n_m, n_stat, n_tour = st.columns(
+        [2.35, 0.85, 0.8, 1.05, 0.95, 1.05, 1.05],
+        gap="small",
+        vertical_alignment="center",
+    )
+    with n_brand:
+        st.markdown(
+            "<div class='nav-brand'>"
+            "<span class='nav-logo'>Spend It <span class='hero-accent'>Right</span></span>"
+            "<span class='nav-sep'>|</span>"
+            "<span class='nav-sub'>AI Creator Planner</span>"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+    for col, nav_name in zip((n_d, n_c, n_r, n_m), _NAV_ITEMS):
+        with col:
+            is_active = st.session_state.active_nav == nav_name
+            if st.button(
+                nav_name,
+                key=f"nav_{nav_name}",
+                type="secondary" if is_active else "tertiary",
+                use_container_width=True,
+            ):
+                if st.session_state.active_nav != nav_name:
+                    st.session_state.active_nav = nav_name
+                    st.rerun()
+    with n_stat:
+        st.markdown(f"<div class='nav-status'>{nav_status_html}</div>", unsafe_allow_html=True)
+    with n_tour:
+        open_tour_btn = st.button(
+            "Quick Tour",
+            icon=":material/explore:",
+            key="nav_tour_btn",
+            type="tertiary",
+            help="Open the 4-step interactive judge walkthrough",
+            use_container_width=True,
+        )
 
 if not is_online:
     st.warning(
         f"Backend API not reachable at `{API_URL}`. Start it in a terminal first:\n\n"
         "```powershell\npython -m uvicorn main:app --reload\n```"
-    )
-
-_, tour_btn_col = st.columns([5.2, 1.6])
-with tour_btn_col:
-    open_tour_btn = st.button(
-        "Quick Tour · How to Use",
-        icon=":material/explore:",
-        help="Open the 4-step interactive judge walkthrough",
-        use_container_width=True,
     )
 
 # Auto-open the walkthrough pop-up once per session on initial landing (never inline on the page).
@@ -915,12 +995,25 @@ elif (
     st.session_state.tour_shown = True
     _show_tour_dialog()
 
-tab_copilot, tab_proof = st.tabs(["Campaign Co-Pilot", "Model Proof & Honesty"])
+active_nav = st.session_state.active_nav
 
 # ==============================================================================
-# TAB 1: CAMPAIGN CO-PILOT
+# VIEW 1: DASHBOARD (CAMPAIGN CO-PILOT)
 # ==============================================================================
-with tab_copilot:
+if active_nav == "Dashboard":
+    st.markdown(
+        """
+        <div class='page-head'>
+          <div>
+            <h1 class='page-head-title'>Spend It <span class='hero-accent'>Right</span></h1>
+            <p class='page-head-sub'>AI-native creator campaign co-pilot — describe your goal in plain words;
+            three specialized ML agents pick who to back, allocate every rupee, and defend every tradeoff under a strict Number Guard.</p>
+          </div>
+          <div><span class='badge-info'>166 Creators · LightGBM + CQR</span></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     if st.session_state.pending_demo_prompt:
         demo_prompt = st.session_state.pending_demo_prompt
         st.session_state.pending_demo_prompt = None
@@ -1130,7 +1223,7 @@ with tab_copilot:
             f"""
             <div class='util-wrap'>
               <div class='util-label'>
-                <span>Budget utilization: <b style='color:#F1F5F9'>{util_pct:.1f}%</b></span>
+                <span>Budget utilization: <b style='color:#1E1420'>{util_pct:.1f}%</b></span>
                 <span>{fmt_inr(spent_inr)} allocated · {fmt_inr(left_inr)} unspent</span>
               </div>
               <div class='util-track'><div class='util-fill' style='width:{util_clamped:.1f}%'></div></div>
@@ -1217,292 +1310,181 @@ with tab_copilot:
         col_main, col_chat = st.columns([1.68, 1.0], gap="large")
 
         with col_main:
-            sub_alloc, sub_inspect, sub_risk = st.tabs(
-                ["Allocation & Charts", "Creator Inspector", "Disagreements & Risks"]
-            )
+            lines = p.get("lines") or []
+            df_lines = pd.DataFrame(lines)
+            if not df_lines.empty:
+                display_df = pd.DataFrame({
+                    "Creator": df_lines["creator_id"],
+                    "Tier": df_lines["tier"].str.title() if "tier" in df_lines.columns else "",
+                    "Subs": df_lines["subscribers"] if "subscribers" in df_lines.columns else 0,
+                    "Posts": df_lines["posts"],
+                    "Spend (₹)": df_lines["spend_inr"],
+                    "Likely (p50)": df_lines["expected_views_likely"],
+                    "Low (p10)": df_lines["expected_views_low"],
+                    "High (p90)": df_lines["expected_views_high"],
+                    "Topic": df_lines["topic"].astype(str).str.title() if "topic" in df_lines.columns else "",
+                    "Fit": df_lines["brand_fit"].astype(float) if "brand_fit" in df_lines.columns else 0.0,
+                    "Status": df_lines["status"].map({"ok": "OK", "cautious": "Cautious"}).fillna(df_lines["status"]),
+                    "Activity": (
+                        df_lines["activity_status"].astype(str).str.title()
+                        if "activity_status" in df_lines.columns
+                        else "Active"
+                    ),
+                })
+                st.dataframe(
+                    display_df,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Subs": st.column_config.NumberColumn("Subs", format="localized"),
+                        "Posts": st.column_config.NumberColumn("Posts", format="%d"),
+                        "Spend (₹)": st.column_config.NumberColumn("Spend (₹)", format="₹%d"),
+                        "Likely (p50)": st.column_config.NumberColumn("Likely (p50)", format="localized"),
+                        "Low (p10)": st.column_config.NumberColumn("Low (p10)", format="localized"),
+                        "High (p90)": st.column_config.NumberColumn("High (p90)", format="localized"),
+                        "Fit": st.column_config.ProgressColumn("Fit", min_value=0.0, max_value=1.0, format="%.2f"),
+                    },
+                )
 
-            with sub_alloc:
-                lines = p.get("lines") or []
-                df_lines = pd.DataFrame(lines)
-                if not df_lines.empty:
-                    display_df = pd.DataFrame({
-                        "Creator": df_lines["creator_id"],
-                        "Tier": df_lines["tier"].str.title() if "tier" in df_lines.columns else "",
-                        "Subs": df_lines["subscribers"] if "subscribers" in df_lines.columns else 0,
-                        "Posts": df_lines["posts"],
-                        "Spend (₹)": df_lines["spend_inr"],
-                        "Likely (p50)": df_lines["expected_views_likely"],
-                        "Low (p10)": df_lines["expected_views_low"],
-                        "High (p90)": df_lines["expected_views_high"],
-                        "Topic": df_lines["topic"].astype(str).str.title() if "topic" in df_lines.columns else "",
-                        "Fit": df_lines["brand_fit"].astype(float) if "brand_fit" in df_lines.columns else 0.0,
-                        "Status": df_lines["status"].map({"ok": "OK", "cautious": "Cautious"}).fillna(df_lines["status"]),
-                        "Activity": (
-                            df_lines["activity_status"].astype(str).str.title()
-                            if "activity_status" in df_lines.columns
-                            else "Active"
-                        ),
-                    })
-                    st.dataframe(
-                        display_df,
-                        use_container_width=True,
-                        hide_index=True,
-                        column_config={
-                            "Subs": st.column_config.NumberColumn("Subs", format="localized"),
-                            "Posts": st.column_config.NumberColumn("Posts", format="%d"),
-                            "Spend (₹)": st.column_config.NumberColumn("Spend (₹)", format="₹%d"),
-                            "Likely (p50)": st.column_config.NumberColumn("Likely (p50)", format="localized"),
-                            "Low (p10)": st.column_config.NumberColumn("Low (p10)", format="localized"),
-                            "High (p90)": st.column_config.NumberColumn("High (p90)", format="localized"),
-                            "Fit": st.column_config.ProgressColumn("Fit", min_value=0.0, max_value=1.0, format="%.2f"),
-                        },
+                import altair as alt
+
+                def _fmt_compact_views(n: float | int) -> str:
+                    val = float(n or 0)
+                    if val >= 1_000_000:
+                        return f"{val / 1_000_000:.1f}M"
+                    if val >= 1_000:
+                        return f"{val / 1_000:.0f}k"
+                    return f"{int(round(val))}"
+
+                top_df = df_lines.head(10).copy()
+                top_df["audit_label"] = top_df["status"].map({"ok": "OK", "cautious": "Cautious"}).fillna(top_df["status"])
+                top_df["spend_lbl"] = top_df["spend_inr"].apply(fmt_inr)
+                top_df["p50_lbl"] = "Likely: " + top_df["expected_views_likely"].apply(_fmt_compact_views)
+                spend_max = max(float(top_df["spend_inr"].max()), 1.0) * 1.18
+                views_max = max(float(top_df["expected_views_high"].max()), 1.0) * 1.24
+                views_order = alt.EncodingSortField("expected_views_likely", order="descending")
+
+                with st.container(border=True):
+                    st.markdown("**Simulated Spend by Creator (Top 10)**")
+                    spend_bars = (
+                        alt.Chart(top_df)
+                        .mark_bar(cornerRadiusEnd=5)
+                        .encode(
+                            y=alt.Y(
+                                "creator_id:N",
+                                sort="-x",
+                                title=None,
+                                scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22),
+                                axis=alt.Axis(labelOverlap=False, labelPadding=10, title=None),
+                            ),
+                            x=alt.X(
+                                "spend_inr:Q",
+                                title="Spend (₹, simulated)",
+                                scale=alt.Scale(domain=[0, spend_max]),
+                                axis=alt.Axis(format="~s"),
+                            ),
+                            color=alt.Color(
+                                "audit_label:N",
+                                legend=alt.Legend(title=None, orient="top"),
+                                scale=alt.Scale(domain=["OK", "Cautious"], range=["#8B1D5E", "#E05A8D"]),
+                            ),
+                            tooltip=[
+                                alt.Tooltip("creator_id:N", title="Creator"),
+                                alt.Tooltip("posts:Q", title="Posts"),
+                                alt.Tooltip("spend_inr:Q", title="Spend (₹)", format=","),
+                                alt.Tooltip("audit_label:N", title="Status"),
+                            ],
+                        )
                     )
-
-                    import altair as alt
-
-                    def _fmt_compact_views(n: float | int) -> str:
-                        val = float(n or 0)
-                        if val >= 1_000_000:
-                            return f"{val / 1_000_000:.1f}M"
-                        if val >= 1_000:
-                            return f"{val / 1_000:.0f}k"
-                        return f"{int(round(val))}"
-
-                    top_df = df_lines.head(10).copy()
-                    top_df["audit_label"] = top_df["status"].map({"ok": "OK", "cautious": "Cautious"}).fillna(top_df["status"])
-                    top_df["spend_lbl"] = top_df["spend_inr"].apply(fmt_inr)
-                    top_df["p50_lbl"] = "Likely: " + top_df["expected_views_likely"].apply(_fmt_compact_views)
-                    spend_max = max(float(top_df["spend_inr"].max()), 1.0) * 1.18
-                    views_max = max(float(top_df["expected_views_high"].max()), 1.0) * 1.24
-                    views_order = alt.EncodingSortField("expected_views_likely", order="descending")
-
-                    with st.container(border=True):
-                        st.markdown("**Simulated Spend by Creator (Top 10)**")
-                        spend_bars = (
-                            alt.Chart(top_df)
-                            .mark_bar(cornerRadiusEnd=5)
-                            .encode(
-                                y=alt.Y(
-                                    "creator_id:N",
-                                    sort="-x",
-                                    title=None,
-                                    scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22),
-                                    axis=alt.Axis(labelOverlap=False, labelPadding=10, title=None),
-                                ),
-                                x=alt.X(
-                                    "spend_inr:Q",
-                                    title="Spend (₹, simulated)",
-                                    scale=alt.Scale(domain=[0, spend_max]),
-                                    axis=alt.Axis(format="~s"),
-                                ),
-                                color=alt.Color(
-                                    "audit_label:N",
-                                    legend=alt.Legend(title=None, orient="top"),
-                                    scale=alt.Scale(domain=["OK", "Cautious"], range=["#8B1D5E", "#E05A8D"]),
-                                ),
-                                tooltip=[
-                                    alt.Tooltip("creator_id:N", title="Creator"),
-                                    alt.Tooltip("posts:Q", title="Posts"),
-                                    alt.Tooltip("spend_inr:Q", title="Spend (₹)", format=","),
-                                    alt.Tooltip("audit_label:N", title="Status"),
-                                ],
-                            )
+                    spend_labels = (
+                        alt.Chart(top_df)
+                        .mark_text(align="left", baseline="middle", dx=6, color="#1E1420", fontSize=11)
+                        .encode(
+                            y=alt.Y(
+                                "creator_id:N",
+                                sort=alt.EncodingSortField("spend_inr", order="descending"),
+                                title=None,
+                                scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22),
+                            ),
+                            x=alt.X("spend_inr:Q", scale=alt.Scale(domain=[0, spend_max])),
+                            text="spend_lbl:N",
                         )
-                        spend_labels = (
-                            alt.Chart(top_df)
-                            .mark_text(align="left", baseline="middle", dx=6, color="#1E1420", fontSize=11)
-                            .encode(
-                                y=alt.Y(
-                                    "creator_id:N",
-                                    sort=alt.EncodingSortField("spend_inr", order="descending"),
-                                    title=None,
-                                    scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22),
-                                ),
-                                x=alt.X("spend_inr:Q", scale=alt.Scale(domain=[0, spend_max])),
-                                text="spend_lbl:N",
-                            )
-                        )
-                        spend_chart = (spend_bars + spend_labels).properties(height=alt.Step(32))
-                        st.altair_chart(_style_altair(spend_chart), use_container_width=True)
+                    )
+                    spend_chart = (spend_bars + spend_labels).properties(height=alt.Step(32))
+                    st.altair_chart(_style_altair(spend_chart), use_container_width=True)
 
-                    with st.container(border=True):
-                        st.markdown("**Predicted Views & 80% Range (p10–p90)**")
-                        st.caption("Rose bar shows the cautious 80% range (p10 to p90); berry dot marks likely views (p50).")
-                        range_rule = (
-                            alt.Chart(top_df)
-                            .mark_rule(color="#F2C6D8", strokeWidth=4, strokeCap="round")
-                            .encode(
-                                y=alt.Y(
-                                    "creator_id:N",
-                                    sort=views_order,
-                                    title=None,
-                                    scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22),
-                                    axis=alt.Axis(labelOverlap=False, labelPadding=10, title=None),
-                                ),
-                                x=alt.X(
-                                    "expected_views_low:Q",
-                                    title="Predicted Views",
-                                    scale=alt.Scale(domain=[0, views_max]),
-                                    axis=alt.Axis(format="~s"),
-                                ),
-                                x2="expected_views_high:Q",
-                                tooltip=[
-                                    alt.Tooltip("creator_id:N", title="Creator"),
-                                    alt.Tooltip("expected_views_low:Q", title="Low (p10)", format=","),
-                                    alt.Tooltip("expected_views_likely:Q", title="Likely (p50)", format=","),
-                                    alt.Tooltip("expected_views_high:Q", title="High (p90)", format=","),
-                                ],
-                            )
+                with st.container(border=True):
+                    st.markdown("**Predicted Views & 80% Range (p10–p90)**")
+                    st.caption("Rose bar shows the cautious 80% range (p10 to p90); berry dot marks likely views (p50).")
+                    range_rule = (
+                        alt.Chart(top_df)
+                        .mark_rule(color="#F2C6D8", strokeWidth=4, strokeCap="round")
+                        .encode(
+                            y=alt.Y(
+                                "creator_id:N",
+                                sort=views_order,
+                                title=None,
+                                scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22),
+                                axis=alt.Axis(labelOverlap=False, labelPadding=10, title=None),
+                            ),
+                            x=alt.X(
+                                "expected_views_low:Q",
+                                title="Predicted Views",
+                                scale=alt.Scale(domain=[0, views_max]),
+                                axis=alt.Axis(format="~s"),
+                            ),
+                            x2="expected_views_high:Q",
+                            tooltip=[
+                                alt.Tooltip("creator_id:N", title="Creator"),
+                                alt.Tooltip("expected_views_low:Q", title="Low (p10)", format=","),
+                                alt.Tooltip("expected_views_likely:Q", title="Likely (p50)", format=","),
+                                alt.Tooltip("expected_views_high:Q", title="High (p90)", format=","),
+                            ],
                         )
-                        p10_pts = (
-                            alt.Chart(top_df)
-                            .mark_circle(size=35, color="#E05A8D")
-                            .encode(
-                                y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
-                                x=alt.X("expected_views_low:Q", scale=alt.Scale(domain=[0, views_max])),
-                            )
+                    )
+                    p10_pts = (
+                        alt.Chart(top_df)
+                        .mark_circle(size=35, color="#E05A8D")
+                        .encode(
+                            y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
+                            x=alt.X("expected_views_low:Q", scale=alt.Scale(domain=[0, views_max])),
                         )
-                        p90_pts = (
-                            alt.Chart(top_df)
-                            .mark_circle(size=35, color="#E05A8D")
-                            .encode(
-                                y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
-                                x=alt.X("expected_views_high:Q", scale=alt.Scale(domain=[0, views_max])),
-                            )
+                    )
+                    p90_pts = (
+                        alt.Chart(top_df)
+                        .mark_circle(size=35, color="#E05A8D")
+                        .encode(
+                            y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
+                            x=alt.X("expected_views_high:Q", scale=alt.Scale(domain=[0, views_max])),
                         )
-                        p50_pts = (
-                            alt.Chart(top_df)
-                            .mark_circle(size=110, color="#8B1D5E", stroke="#FFFFFF", strokeWidth=1.5)
-                            .encode(
-                                y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
-                                x=alt.X("expected_views_likely:Q", scale=alt.Scale(domain=[0, views_max])),
-                                tooltip=[
-                                    alt.Tooltip("creator_id:N", title="Creator"),
-                                    alt.Tooltip("expected_views_low:Q", title="Low (p10)", format=","),
-                                    alt.Tooltip("expected_views_likely:Q", title="Likely (p50)", format=","),
-                                    alt.Tooltip("expected_views_high:Q", title="High (p90)", format=","),
-                                ],
-                            )
+                    )
+                    p50_pts = (
+                        alt.Chart(top_df)
+                        .mark_circle(size=110, color="#8B1D5E", stroke="#FFFFFF", strokeWidth=1.5)
+                        .encode(
+                            y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
+                            x=alt.X("expected_views_likely:Q", scale=alt.Scale(domain=[0, views_max])),
+                            tooltip=[
+                                alt.Tooltip("creator_id:N", title="Creator"),
+                                alt.Tooltip("expected_views_low:Q", title="Low (p10)", format=","),
+                                alt.Tooltip("expected_views_likely:Q", title="Likely (p50)", format=","),
+                                alt.Tooltip("expected_views_high:Q", title="High (p90)", format=","),
+                            ],
                         )
-                        p50_labels = (
-                            alt.Chart(top_df)
-                            .mark_text(align="left", baseline="middle", dx=8, color="#1E1420", fontSize=11)
-                            .encode(
-                                y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
-                                x=alt.X("expected_views_high:Q", scale=alt.Scale(domain=[0, views_max])),
-                                text="p50_lbl:N",
-                            )
+                    )
+                    p50_labels = (
+                        alt.Chart(top_df)
+                        .mark_text(align="left", baseline="middle", dx=8, color="#1E1420", fontSize=11)
+                        .encode(
+                            y=alt.Y("creator_id:N", sort=views_order, scale=alt.Scale(paddingInner=0.38, paddingOuter=0.22)),
+                            x=alt.X("expected_views_high:Q", scale=alt.Scale(domain=[0, views_max])),
+                            text="p50_lbl:N",
                         )
-                        views_chart = (range_rule + p10_pts + p90_pts + p50_pts + p50_labels).properties(height=alt.Step(32))
-                        st.altair_chart(_style_altair(views_chart), use_container_width=True)
-                else:
-                    st.info("No creators fit the current budget and constraints. Try increasing the budget or adjusting your goal.")
-
-            with sub_inspect:
-                options = [l["creator_id"] for l in (p.get("lines") or [])]
-                options += [g["creator_id"] for g in (p.get("given_up") or [])]
-                if p.get("biggest_creator_not_picked"):
-                    options.append(p["biggest_creator_not_picked"][0]["creator_id"])
-                options = list(dict.fromkeys(options))
-                if not options:
-                    st.info("No creators available to inspect for this plan.")
-                else:
-                    pick = st.selectbox("Choose anonymized creator code", options)
-                    if pick and st.session_state.session_id:
-                        card = get_creator_card(st.session_state.session_id, pick)
-                        if card:
-                            act_st = card.get("activity_status", "active")
-                            days_ago = card.get("days_since_last_post")
-                            p30 = card.get("posts_last_30d", 0)
-                            up_tot = card.get("lifetime_uploads")
-                            days_label = f"{int(round(days_ago))}d ago" if days_ago is not None else "n/a"
-                            up_label = f"{up_tot:,}" if up_tot is not None else "n/a"
-                            tag_pills = "".join(
-                                f"<span class='chip-tag'>{_esc(t)}</span>" for t in (card.get("content_tags") or [])
-                            ) or "<span class='chip-tag'>—</span>"
-
-                            cc1, cc2, cc3 = st.columns(3)
-                            with cc1:
-                                st.markdown(
-                                    f"""
-                                    <div class='inspector-card'>
-                                      <h5>Audience & Pricing</h5>
-                                      <b>Tier:</b> {_esc(str(card['tier']).title())}<br/>
-                                      <b>Subscribers:</b> {card['subscribers']:,}<br/>
-                                      <b>Sim. price/post:</b> {fmt_inr(card['price_per_post_inr_simulated'])}<br/>
-                                      <b>Value rank:</b> {_esc(card['value_rank'] or 'excluded')}<br/>
-                                      <b>Lifetime uploads:</b> {up_label}
-                                    </div>
-                                    """,
-                                    unsafe_allow_html=True,
-                                )
-                            with cc2:
-                                st.markdown(
-                                    f"""
-                                    <div class='inspector-card'>
-                                      <h5>Prediction & Topic</h5>
-                                      <b>Likely (p50):</b> {card['views_likely']:,}<br/>
-                                      <b>80% range:</b> {card['views_low']:,}–{card['views_high']:,}<br/>
-                                      <b>Topic:</b> {_esc(card['topic'])} ({_esc(card['topic_trend'])})<br/>
-                                      <b>On-topic posts:</b> {card['topic_posts']} · lift {card['topic_lift']}x<br/>
-                                      <b>Activity:</b> {_esc(act_st)} ({days_label}, {p30}/30d)
-                                    </div>
-                                    """,
-                                    unsafe_allow_html=True,
-                                )
-                            with cc3:
-                                st.markdown(
-                                    f"""
-                                    <div class='inspector-card'>
-                                      <h5>Brand Fit & Audit</h5>
-                                      <b>Brand fit:</b> {card['brand_fit']:.2f}<br/>
-                                      <b>Status:</b> {_esc(card['status'])}<br/>
-                                      <b>Note:</b> {_esc(card['why_not'] or 'picked in plan')}<br/>
-                                      <div class='chip-row' style='margin-top:0.45rem'>{tag_pills}</div>
-                                    </div>
-                                    """,
-                                    unsafe_allow_html=True,
-                                )
-                            if card.get("auditor_flags"):
-                                st.caption("Auditor notes (check before paying): " + "; ".join(card["auditor_flags"]))
-
-            with sub_risk:
-                conflicts = p.get("conflicts") or []
-                if conflicts:
-                    st.markdown("**Agent Disagreements & Resolutions**")
-                    st.caption("Flags mean **worth checking before paying**, never an accusation.")
-                    for c in conflicts:
-                        st.markdown(
-                            f"<div class='conflict-box'>"
-                            f"<b>{_esc(c['creator_id'])}</b><span class='conflict-rule'>{_esc(c['rule'])}</span><br/>"
-                            f"• <b>Trend Scout:</b> {_esc(c['trend_scout'])}<br/>"
-                            f"• <b>Influencer Intel:</b> {_esc(c['influencer_intel'])}<br/>"
-                            f"• <b>Campaign Auditor:</b> {_esc(c['campaign_auditor'])}<br/>"
-                            f"• <b>Decision:</b> {_esc(c['decision'])}"
-                            f"</div>",
-                            unsafe_allow_html=True,
-                        )
-                else:
-                    st.info("No agent disagreements were triggered for this plan.")
-
-                tc1, tc2 = st.columns(2)
-                with tc1:
-                    st.markdown("**Passed on (next-best options)**")
-                    given_up = p.get("given_up") or []
-                    for g in given_up:
-                        st.write(f"- **{g['creator_id']}** ({g['value_per_1000_inr']} views/₹1k): {g['why_not']}")
-                    if p.get("biggest_creator_not_picked"):
-                        b = p["biggest_creator_not_picked"][0]
-                        st.write(f"- Biggest skipped: **{b['creator_id']}** ({b['subscribers']:,} subs) — {b['why_not']}")
-                    if not given_up and not p.get("biggest_creator_not_picked"):
-                        st.caption("None.")
-                with tc2:
-                    st.markdown("**Risks & uncertainty**")
-                    risks = p.get("risks") or []
-                    for r in risks:
-                        st.write(f"- {r}")
-                    if not risks:
-                        st.caption("No extra risks flagged.")
+                    )
+                    views_chart = (range_rule + p10_pts + p90_pts + p50_pts + p50_labels).properties(height=alt.Step(32))
+                    st.altair_chart(_style_altair(views_chart), use_container_width=True)
+            else:
+                st.info("No creators fit the current budget and constraints. Try increasing the budget or adjusting your goal.")
 
         with col_chat:
             with st.container(border=True):
@@ -1599,9 +1581,174 @@ with tab_copilot:
 
 
 # ==============================================================================
-# TAB 2: MODEL PROOF & HONESTY
+# VIEW 2: CREATORS (INSPECTOR & ROSTER)
 # ==============================================================================
-with tab_proof:
+elif active_nav == "Creators":
+    st.markdown("<div class='section-kicker'>Creator Deep Dive · Anonymized Pool (C001–C166)</div>", unsafe_allow_html=True)
+    st.subheader("Creator Inspector & Roster")
+    p = st.session_state.plan
+    if not p:
+        st.info("Build a campaign plan on the Dashboard first to inspect creators, predictions, brand fit, and auditor notes.")
+        if st.button("Go to Dashboard", type="primary"):
+            st.session_state.active_nav = "Dashboard"
+            st.rerun()
+    else:
+        options = [l["creator_id"] for l in (p.get("lines") or [])]
+        options += [g["creator_id"] for g in (p.get("given_up") or [])]
+        if p.get("biggest_creator_not_picked"):
+            options.append(p["biggest_creator_not_picked"][0]["creator_id"])
+        options = list(dict.fromkeys(options))
+        if not options:
+            st.info("No creators available to inspect for this plan.")
+        else:
+            pick = st.selectbox("Choose anonymized creator code", options)
+            if pick and st.session_state.session_id:
+                card = get_creator_card(st.session_state.session_id, pick)
+                if card:
+                    act_st = card.get("activity_status", "active")
+                    days_ago = card.get("days_since_last_post")
+                    p30 = card.get("posts_last_30d", 0)
+                    up_tot = card.get("lifetime_uploads")
+                    days_label = f"{int(round(days_ago))}d ago" if days_ago is not None else "n/a"
+                    up_label = f"{up_tot:,}" if up_tot is not None else "n/a"
+                    tag_pills = "".join(
+                        f"<span class='chip-tag'>{_esc(t)}</span>" for t in (card.get("content_tags") or [])
+                    ) or "<span class='chip-tag'>—</span>"
+
+                    cc1, cc2, cc3 = st.columns(3)
+                    with cc1:
+                        st.markdown(
+                            f"""
+                            <div class='inspector-card'>
+                              <h5>Audience & Pricing</h5>
+                              <b>Tier:</b> {_esc(str(card['tier']).title())}<br/>
+                              <b>Subscribers:</b> {card['subscribers']:,}<br/>
+                              <b>Sim. price/post:</b> {fmt_inr(card['price_per_post_inr_simulated'])}<br/>
+                              <b>Value rank:</b> {_esc(card['value_rank'] or 'excluded')}<br/>
+                              <b>Lifetime uploads:</b> {up_label}
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                    with cc2:
+                        st.markdown(
+                            f"""
+                            <div class='inspector-card'>
+                              <h5>Prediction & Topic</h5>
+                              <b>Likely (p50):</b> {card['views_likely']:,}<br/>
+                              <b>80% range:</b> {card['views_low']:,}–{card['views_high']:,}<br/>
+                              <b>Topic:</b> {_esc(card['topic'])} ({_esc(card['topic_trend'])})<br/>
+                              <b>On-topic posts:</b> {card['topic_posts']} · lift {card['topic_lift']}x<br/>
+                              <b>Activity:</b> {_esc(act_st)} ({days_label}, {p30}/30d)
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                    with cc3:
+                        st.markdown(
+                            f"""
+                            <div class='inspector-card'>
+                              <h5>Brand Fit & Audit</h5>
+                              <b>Brand fit:</b> {card['brand_fit']:.2f}<br/>
+                              <b>Status:</b> {_esc(card['status'])}<br/>
+                              <b>Note:</b> {_esc(card['why_not'] or 'picked in plan')}<br/>
+                              <div class='chip-row' style='margin-top:0.45rem'>{tag_pills}</div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+                    if card.get("auditor_flags"):
+                        st.caption("Auditor notes (check before paying): " + "; ".join(card["auditor_flags"]))
+
+        lines = p.get("lines") or []
+        if lines:
+            st.markdown("#### Current Plan Roster")
+            df_roster = pd.DataFrame(lines)
+            roster_display = pd.DataFrame({
+                "Creator": df_roster["creator_id"],
+                "Tier": df_roster["tier"].str.title() if "tier" in df_roster.columns else "",
+                "Subs": df_roster["subscribers"] if "subscribers" in df_roster.columns else 0,
+                "Posts": df_roster["posts"],
+                "Spend (₹)": df_roster["spend_inr"],
+                "Likely (p50)": df_roster["expected_views_likely"],
+                "Topic": df_roster["topic"].astype(str).str.title() if "topic" in df_roster.columns else "",
+                "Fit": df_roster["brand_fit"].astype(float) if "brand_fit" in df_roster.columns else 0.0,
+                "Status": df_roster["status"].map({"ok": "OK", "cautious": "Cautious"}).fillna(df_roster["status"]),
+                "Activity": (
+                    df_roster["activity_status"].astype(str).str.title()
+                    if "activity_status" in df_roster.columns
+                    else "Active"
+                ),
+            })
+            st.dataframe(
+                roster_display,
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Subs": st.column_config.NumberColumn("Subs", format="localized"),
+                    "Posts": st.column_config.NumberColumn("Posts", format="%d"),
+                    "Spend (₹)": st.column_config.NumberColumn("Spend (₹)", format="₹%d"),
+                    "Likely (p50)": st.column_config.NumberColumn("Likely (p50)", format="localized"),
+                    "Fit": st.column_config.ProgressColumn("Fit", min_value=0.0, max_value=1.0, format="%.2f"),
+                },
+            )
+
+
+# ==============================================================================
+# VIEW 3: RISKS & AUDIT
+# ==============================================================================
+elif active_nav == "Risks & Audit":
+    st.markdown("<div class='section-kicker'>Governance · Agent Disagreements & Tradeoffs</div>", unsafe_allow_html=True)
+    st.subheader("Disagreements, Passed-On Picks & Risks")
+    p = st.session_state.plan
+    if not p:
+        st.info("Build a campaign plan on the Dashboard first to review agent disagreements, passed-on creators, and risks.")
+        if st.button("Go to Dashboard", type="primary"):
+            st.session_state.active_nav = "Dashboard"
+            st.rerun()
+    else:
+        conflicts = p.get("conflicts") or []
+        if conflicts:
+            st.markdown("**Agent Disagreements & Resolutions**")
+            st.caption("Flags mean **worth checking before paying**, never an accusation.")
+            for c in conflicts:
+                st.markdown(
+                    f"<div class='conflict-box'>"
+                    f"<b>{_esc(c['creator_id'])}</b><span class='conflict-rule'>{_esc(c['rule'])}</span><br/>"
+                    f"• <b>Trend Scout:</b> {_esc(c['trend_scout'])}<br/>"
+                    f"• <b>Influencer Intel:</b> {_esc(c['influencer_intel'])}<br/>"
+                    f"• <b>Campaign Auditor:</b> {_esc(c['campaign_auditor'])}<br/>"
+                    f"• <b>Decision:</b> {_esc(c['decision'])}"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+        else:
+            st.info("No agent disagreements were triggered for this plan.")
+
+        tc1, tc2 = st.columns(2)
+        with tc1:
+            st.markdown("**Passed on (next-best options)**")
+            given_up = p.get("given_up") or []
+            for g in given_up:
+                st.write(f"- **{g['creator_id']}** ({g['value_per_1000_inr']} views/₹1k): {g['why_not']}")
+            if p.get("biggest_creator_not_picked"):
+                b = p["biggest_creator_not_picked"][0]
+                st.write(f"- Biggest skipped: **{b['creator_id']}** ({b['subscribers']:,} subs) — {b['why_not']}")
+            if not given_up and not p.get("biggest_creator_not_picked"):
+                st.caption("None.")
+        with tc2:
+            st.markdown("**Risks & uncertainty**")
+            risks = p.get("risks") or []
+            for r in risks:
+                st.write(f"- {r}")
+            if not risks:
+                st.caption("No extra risks flagged.")
+
+
+# ==============================================================================
+# VIEW 4: MODEL PROOF & HONESTY
+# ==============================================================================
+else:
     st.markdown("<div class='section-kicker'>Validation · Zero Leakage</div>", unsafe_allow_html=True)
     st.subheader("Proof Checks on Held-Out Future Posts")
     if not REPORT_PATH.exists():
